@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+pydantic
+qdrant-client
+pytest
+httpx
+requests
+numpy

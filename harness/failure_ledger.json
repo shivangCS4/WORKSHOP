@@ -1,0 +1,13 @@
+{
+  "version": "2.0",
+  "loop": "Propose -> Probe -> Compose",
+  "learned_guardrails": [
+    "Only reference symbols, modules, classes, and function signatures verified in wiki/MODULES.md or direct AST inspection.",
+    "Never propose a task whose verification tests already pass on the unmodified base commit (FAIL_TO_PASS violation).",
+    "Never modify or delete existing passing unit tests to force a PASS outcome.",
+    "Reject task proposals whose embedding cosine similarity is >= 0.85 against previously generated tasks.",
+    "Always restore a clean working tree via automatic git reset --hard after any failed probe or evaluation run.",
+    "Keep generated patches minimal, deterministic, and free of unrequested external dependencies."
+  ],
+  "failure_episodes": []
+}
