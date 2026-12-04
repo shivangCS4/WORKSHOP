@@ -1,0 +1,19 @@
+Antigravity IDE/
+Docker/
+WSL/
+Tools/
+Volumes/
+__pycache__/
+*.pyc
+.env
+.venv/
+venv/
+node_modules/
+.next/
+*.exe
+*.msi
+*.zip
+*.exe
+*.msi
+*.zip
+.agents/
