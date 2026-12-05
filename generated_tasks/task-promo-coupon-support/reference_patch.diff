@@ -1,0 +1,172 @@
+diff --git a/sample_shop_app/models.py b/sample_shop_app/models.py
+--- a/sample_shop_app/models.py
++++ b/sample_shop_app/models.py
+@@ -1,6 +1,7 @@
+ """Domain models for products, shopping cart items, and completed orders."""
+ 
+ from dataclasses import dataclass, field
++from datetime import date
+ 
+ 
+ @dataclass
+@@ -51,4 +52,24 @@
+     subtotal: float = 0.0
+     tax: float = 0.0
+     shipping: float = 0.0
++    discount: float = 0.0
+     total: float = 0.0
++
++
++@dataclass
++class Coupon:
++    """Represents a promotional discount coupon with expiry and minimum order subtotal."""
++
++    code: str
++    discount_percent: float
++    expires_on: date
++    min_order_total: float = 0.0
++
++    def __post_init__(self) -> None:
++        """Validate coupon fields on initialization."""
++        if not self.code or not self.code.strip():
++            raise ValueError("Coupon code must be non-empty.")
++        if self.discount_percent <= 0 or self.discount_percent > 100:
++            raise ValueError("Coupon discount_percent must be in (0, 100].")
++        if self.min_order_total < 0:
++            raise ValueError("Coupon min_order_total cannot be negative.")
+diff --git a/sample_shop_app/pricing.py b/sample_shop_app/pricing.py
+--- a/sample_shop_app/pricing.py
++++ b/sample_shop_app/pricing.py
+@@ -1,6 +1,8 @@
+ """Pricing calculations for cart subtotals, taxes, shipping, and order totals."""
+ 
+-from sample_shop_app.models import CartItem
++from datetime import date
++
++from sample_shop_app.models import CartItem, Coupon
+ 
+ 
+ def calculate_subtotal(items: list[CartItem]) -> float:
+@@ -51,3 +53,19 @@
+         "shipping": shipping,
+         "total": total,
+     }
++
++
++def apply_coupon_discount(
++    subtotal: float,
++    coupon: Coupon,
++    today: date | None = None,
++) -> float:
++    """Validate coupon expiry and minimum order threshold, returning rounded discount."""
++    check_date = today or date.today()
++    if coupon.expires_on < check_date:
++        raise ValueError(f"Coupon {coupon.code} has expired.")
++    if subtotal < coupon.min_order_total:
++        raise ValueError(
++            f"Order subtotal {subtotal} is below minimum {coupon.min_order_total} for coupon {coupon.code}."
++        )
++    return round(subtotal * (coupon.discount_percent / 100.0), 2)
+diff --git a/sample_shop_app/cart.py b/sample_shop_app/cart.py
+--- a/sample_shop_app/cart.py
++++ b/sample_shop_app/cart.py
+@@ -1,8 +1,16 @@
+ """Shopping cart operations including item management, summaries, and checkout."""
+ 
++from datetime import date
++
+ from sample_shop_app.inventory import Inventory
+-from sample_shop_app.models import CartItem, Order
+-from sample_shop_app.pricing import calculate_order_totals
++from sample_shop_app.models import CartItem, Coupon, Order
++from sample_shop_app.pricing import (
++    apply_coupon_discount,
++    calculate_order_totals,
++    calculate_shipping,
++    calculate_subtotal,
++    calculate_tax,
++)
+ 
+ 
+ class ShoppingCart:
+@@ -13,6 +21,8 @@
+         self.inventory = inventory
+         self.tax_rate = tax_rate
+         self._items: dict[str, CartItem] = {}
++        self._coupon: Coupon | None = None
++        self._coupon_date: date | None = None
+ 
+     def add_item(self, sku: str, quantity: int = 1) -> CartItem:
+         """Add ``quantity`` units of ``sku`` after checking available inventory."""
+@@ -46,18 +56,46 @@
+         else:
+             item.quantity -= quantity
+ 
++    def apply_coupon(self, coupon: Coupon, today: date | None = None) -> float:
++        """Validate and attach a promotional coupon to the cart, returning discount amount."""
++        subtotal = calculate_subtotal(self.get_items())
++        discount = apply_coupon_discount(subtotal, coupon, today=today)
++        self._coupon = coupon
++        self._coupon_date = today
++        return discount
++
+     def get_items(self) -> list[CartItem]:
+         """Return a snapshot list of current items in the cart."""
+         return list(self._items.values())
+ 
++    def _compute_totals(self, items: list[CartItem]) -> dict[str, float]:
++        """Compute order totals factoring in any applied promotional coupon."""
++        if self._coupon is None:
++            totals = calculate_order_totals(items, tax_rate=self.tax_rate)
++            return {**totals, "discount": 0.0}
++        subtotal = calculate_subtotal(items)
++        discount = apply_coupon_discount(subtotal, self._coupon, today=self._coupon_date)
++        discounted_subtotal = round(max(0.0, subtotal - discount), 2)
++        tax = calculate_tax(discounted_subtotal, tax_rate=self.tax_rate)
++        shipping = calculate_shipping(discounted_subtotal)
++        total = round(discounted_subtotal + tax + shipping, 2)
++        return {
++            "subtotal": subtotal,
++            "discount": discount,
++            "tax": tax,
++            "shipping": shipping,
++            "total": total,
++        }
++
+     def get_summary(self) -> dict[str, float | int]:
+         """Compute item count and pricing breakdown for the current cart."""
+         items = self.get_items()
+-        totals = calculate_order_totals(items, tax_rate=self.tax_rate)
++        totals = self._compute_totals(items)
+         item_count = sum(item.quantity for item in items)
+         return {
+             "item_count": item_count,
+             "subtotal": totals["subtotal"],
++            "discount": totals["discount"],
+             "tax": totals["tax"],
+             "shipping": totals["shipping"],
+             "total": totals["total"],
+@@ -77,7 +115,7 @@
+                     f"Insufficient stock for {item.product.sku} during checkout."
+                 )
+ 
+-        totals = calculate_order_totals(items, tax_rate=self.tax_rate)
++        totals = self._compute_totals(items)
+         for item in items:
+             self.inventory.deduct_stock(item.product.sku, item.quantity)
+ 
+@@ -85,11 +123,14 @@
+             CartItem(product=item.product, quantity=item.quantity) for item in items
+         ]
+         self._items.clear()
++        self._coupon = None
++        self._coupon_date = None
+         return Order(
+             order_id=order_id,
+             items=order_items,
+             subtotal=totals["subtotal"],
+             tax=totals["tax"],
+             shipping=totals["shipping"],
++            discount=totals["discount"],
+             total=totals["total"],
+         )

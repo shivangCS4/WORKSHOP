@@ -1,0 +1,44 @@
+diff --git a/sample_shop_app/pricing.py b/sample_shop_app/pricing.py
+--- a/sample_shop_app/pricing.py
++++ b/sample_shop_app/pricing.py
+@@ -51,3 +51,40 @@
+         "shipping": shipping,
+         "total": total,
+     }
++
++
++def calculate_bulk_discount(items: list[CartItem]) -> float:
++    """Compute tiered bulk discount: 10% for 5-9 units, 20% for 10+ units per line."""
++    total_discount = 0.0
++    for item in items:
++        if item.quantity >= 10:
++            total_discount += item.line_total * 0.20
++        elif item.quantity >= 5:
++            total_discount += item.line_total * 0.10
++    return round(total_discount, 2)
++
++
++def calculate_discounted_order_totals(
++    items: list[CartItem],
++    tax_rate: float = 0.08,
++    free_shipping_threshold: float = 100.0,
++    flat_rate: float = 9.99,
++) -> dict[str, float]:
++    """Calculate order totals after applying tiered bulk quantity discounts."""
++    subtotal = calculate_subtotal(items)
++    bulk_discount = calculate_bulk_discount(items)
++    net_subtotal = round(max(0.0, subtotal - bulk_discount), 2)
++    tax = calculate_tax(net_subtotal, tax_rate=tax_rate)
++    shipping = calculate_shipping(
++        net_subtotal,
++        free_shipping_threshold=free_shipping_threshold,
++        flat_rate=flat_rate,
++    )
++    total = round(net_subtotal + tax + shipping, 2)
++    return {
++        "subtotal": subtotal,
++        "bulk_discount": bulk_discount,
++        "tax": tax,
++        "shipping": shipping,
++        "total": total,
++    }
