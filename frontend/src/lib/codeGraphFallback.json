@@ -1,0 +1,809 @@
+{
+  "package": "sample_shop_app",
+  "summary": {
+    "total_nodes": 37,
+    "total_edges": 91,
+    "modules": 6,
+    "classes": 5,
+    "functions_and_methods": 26,
+    "avg_complexity": 3.41
+  },
+  "nodes": [
+    {
+      "id": "sample_shop_app",
+      "type": "module",
+      "name": "sample_shop_app",
+      "file": "sample_shop_app/__init__.py",
+      "lineno": 1,
+      "loc": 23,
+      "complexity": 1,
+      "docstring": "Sample e-commerce shop package used as the FORGEBENCH task target codebase."
+    },
+    {
+      "id": "sample_shop_app.cart",
+      "type": "module",
+      "name": "cart",
+      "file": "sample_shop_app/cart.py",
+      "lineno": 1,
+      "loc": 95,
+      "complexity": 14,
+      "docstring": "Shopping cart operations including item management, summaries, and checkout."
+    },
+    {
+      "id": "sample_shop_app.cart.ShoppingCart",
+      "type": "class",
+      "name": "ShoppingCart",
+      "file": "sample_shop_app/cart.py",
+      "lineno": 8,
+      "complexity": 14,
+      "docstring": "Manages customer cart items backed by an Inventory instance."
+    },
+    {
+      "id": "sample_shop_app.cart.ShoppingCart.__init__",
+      "type": "method",
+      "name": "__init__",
+      "file": "sample_shop_app/cart.py",
+      "lineno": 11,
+      "complexity": 1,
+      "docstring": "Create an empty shopping cart bound to ``inventory`` and ``tax_rate``."
+    },
+    {
+      "id": "sample_shop_app.cart.ShoppingCart.add_item",
+      "type": "method",
+      "name": "add_item",
+      "file": "sample_shop_app/cart.py",
+      "lineno": 17,
+      "complexity": 4,
+      "docstring": "Add ``quantity`` units of ``sku`` after checking available inventory."
+    },
+    {
+      "id": "sample_shop_app.cart.ShoppingCart.remove_item",
+      "type": "method",
+      "name": "remove_item",
+      "file": "sample_shop_app/cart.py",
+      "lineno": 34,
+      "complexity": 5,
+      "docstring": "Remove ``quantity`` units of ``sku``, or remove the line item entirely."
+    },
+    {
+      "id": "sample_shop_app.cart.ShoppingCart.get_items",
+      "type": "method",
+      "name": "get_items",
+      "file": "sample_shop_app/cart.py",
+      "lineno": 49,
+      "complexity": 1,
+      "docstring": "Return a snapshot list of current items in the cart."
+    },
+    {
+      "id": "sample_shop_app.cart.ShoppingCart.get_summary",
+      "type": "method",
+      "name": "get_summary",
+      "file": "sample_shop_app/cart.py",
+      "lineno": 53,
+      "complexity": 1,
+      "docstring": "Compute item count and pricing breakdown for the current cart."
+    },
+    {
+      "id": "sample_shop_app.cart.ShoppingCart.checkout",
+      "type": "method",
+      "name": "checkout",
+      "file": "sample_shop_app/cart.py",
+      "lineno": 66,
+      "complexity": 7,
+      "docstring": "Validate stock, deduct inventory, clear the cart, and return an Order."
+    },
+    {
+      "id": "sample_shop_app.inventory",
+      "type": "module",
+      "name": "inventory",
+      "file": "sample_shop_app/inventory.py",
+      "lineno": 1,
+      "loc": 48,
+      "complexity": 6,
+      "docstring": "Inventory management for tracking and deducting product stock levels."
+    },
+    {
+      "id": "sample_shop_app.inventory.Inventory",
+      "type": "class",
+      "name": "Inventory",
+      "file": "sample_shop_app/inventory.py",
+      "lineno": 6,
+      "complexity": 6,
+      "docstring": "In-memory product catalog supporting stock checks, deductions, and restocks."
+    },
+    {
+      "id": "sample_shop_app.inventory.Inventory.__init__",
+      "type": "method",
+      "name": "__init__",
+      "file": "sample_shop_app/inventory.py",
+      "lineno": 9,
+      "complexity": 1,
+      "docstring": "Initialize an empty SKU-indexed inventory."
+    },
+    {
+      "id": "sample_shop_app.inventory.Inventory.add_product",
+      "type": "method",
+      "name": "add_product",
+      "file": "sample_shop_app/inventory.py",
+      "lineno": 13,
+      "complexity": 1,
+      "docstring": "Register or replace a product in the inventory catalog."
+    },
+    {
+      "id": "sample_shop_app.inventory.Inventory.get_product",
+      "type": "method",
+      "name": "get_product",
+      "file": "sample_shop_app/inventory.py",
+      "lineno": 17,
+      "complexity": 2,
+      "docstring": "Return a registered product by SKU or raise KeyError if missing."
+    },
+    {
+      "id": "sample_shop_app.inventory.Inventory.check_stock",
+      "type": "method",
+      "name": "check_stock",
+      "file": "sample_shop_app/inventory.py",
+      "lineno": 23,
+      "complexity": 2,
+      "docstring": "Return True if at least ``quantity`` units are available for ``sku``."
+    },
+    {
+      "id": "sample_shop_app.inventory.Inventory.deduct_stock",
+      "type": "method",
+      "name": "deduct_stock",
+      "file": "sample_shop_app/inventory.py",
+      "lineno": 30,
+      "complexity": 3,
+      "docstring": "Deduct ``quantity`` units from ``sku`` stock and return the updated product."
+    },
+    {
+      "id": "sample_shop_app.inventory.Inventory.restock",
+      "type": "method",
+      "name": "restock",
+      "file": "sample_shop_app/inventory.py",
+      "lineno": 42,
+      "complexity": 2,
+      "docstring": "Increase available stock for ``sku`` by ``quantity`` units."
+    },
+    {
+      "id": "sample_shop_app.models",
+      "type": "module",
+      "name": "models",
+      "file": "sample_shop_app/models.py",
+      "lineno": 1,
+      "loc": 54,
+      "complexity": 8,
+      "docstring": "Domain models for products, shopping cart items, and completed orders."
+    },
+    {
+      "id": "sample_shop_app.models.Product",
+      "type": "class",
+      "name": "Product",
+      "file": "sample_shop_app/models.py",
+      "lineno": 7,
+      "complexity": 7,
+      "docstring": "Represents a sellable catalog product with unit price and available stock."
+    },
+    {
+      "id": "sample_shop_app.models.Product.__post_init__",
+      "type": "method",
+      "name": "__post_init__",
+      "file": "sample_shop_app/models.py",
+      "lineno": 15,
+      "complexity": 7,
+      "docstring": "Validate product attributes on initialization."
+    },
+    {
+      "id": "sample_shop_app.models.CartItem",
+      "type": "class",
+      "name": "CartItem",
+      "file": "sample_shop_app/models.py",
+      "lineno": 28,
+      "complexity": 2,
+      "docstring": "Represents a line item inside a shopping cart."
+    },
+    {
+      "id": "sample_shop_app.models.CartItem.__post_init__",
+      "type": "method",
+      "name": "__post_init__",
+      "file": "sample_shop_app/models.py",
+      "lineno": 34,
+      "complexity": 2,
+      "docstring": "Validate line item quantity."
+    },
+    {
+      "id": "sample_shop_app.models.CartItem.line_total",
+      "type": "method",
+      "name": "line_total",
+      "file": "sample_shop_app/models.py",
+      "lineno": 40,
+      "complexity": 1,
+      "docstring": "Return the rounded extended price for this cart line."
+    },
+    {
+      "id": "sample_shop_app.models.Order",
+      "type": "class",
+      "name": "Order",
+      "file": "sample_shop_app/models.py",
+      "lineno": 46,
+      "complexity": 1,
+      "docstring": "Represents a finalized customer order produced at checkout."
+    },
+    {
+      "id": "sample_shop_app.pricing",
+      "type": "module",
+      "name": "pricing",
+      "file": "sample_shop_app/pricing.py",
+      "lineno": 1,
+      "loc": 53,
+      "complexity": 6,
+      "docstring": "Pricing calculations for cart subtotals, taxes, shipping, and order totals."
+    },
+    {
+      "id": "sample_shop_app.pricing.calculate_subtotal",
+      "type": "function",
+      "name": "calculate_subtotal",
+      "file": "sample_shop_app/pricing.py",
+      "lineno": 6,
+      "complexity": 1,
+      "docstring": "Compute the rounded pre-tax, pre-shipping subtotal across cart items."
+    },
+    {
+      "id": "sample_shop_app.pricing.calculate_tax",
+      "type": "function",
+      "name": "calculate_tax",
+      "file": "sample_shop_app/pricing.py",
+      "lineno": 11,
+      "complexity": 3,
+      "docstring": "Compute rounded sales tax on the given subtotal."
+    },
+    {
+      "id": "sample_shop_app.pricing.calculate_shipping",
+      "type": "function",
+      "name": "calculate_shipping",
+      "file": "sample_shop_app/pricing.py",
+      "lineno": 20,
+      "complexity": 4,
+      "docstring": "Return 0.0 when subtotal meets the threshold, otherwise return the flat shipping rate."
+    },
+    {
+      "id": "sample_shop_app.pricing.calculate_order_totals",
+      "type": "function",
+      "name": "calculate_order_totals",
+      "file": "sample_shop_app/pricing.py",
+      "lineno": 33,
+      "complexity": 1,
+      "docstring": "Calculate subtotal, tax, shipping, and grand total for a list of cart items."
+    },
+    {
+      "id": "sample_shop_app.tests.test_shop",
+      "type": "test_module",
+      "name": "test_shop",
+      "file": "sample_shop_app/tests/test_shop.py",
+      "lineno": 1,
+      "loc": 112,
+      "complexity": 3,
+      "docstring": "Unit tests for the sample_shop_app package."
+    },
+    {
+      "id": "sample_shop_app.tests.test_shop._build_inventory",
+      "type": "function",
+      "name": "_build_inventory",
+      "file": "sample_shop_app/tests/test_shop.py",
+      "lineno": 16,
+      "complexity": 1,
+      "docstring": "Create a populated inventory fixture for shop tests."
+    },
+    {
+      "id": "sample_shop_app.tests.test_shop.test_add_items_and_subtotal",
+      "type": "test",
+      "name": "test_add_items_and_subtotal",
+      "file": "sample_shop_app/tests/test_shop.py",
+      "lineno": 24,
+      "complexity": 1,
+      "docstring": "Adding items to the cart computes the expected line totals and subtotal."
+    },
+    {
+      "id": "sample_shop_app.tests.test_shop.test_remove_item_partial_and_full",
+      "type": "test",
+      "name": "test_remove_item_partial_and_full",
+      "file": "sample_shop_app/tests/test_shop.py",
+      "lineno": 37,
+      "complexity": 1,
+      "docstring": "Removing a partial quantity decrements it; full removal drops the item."
+    },
+    {
+      "id": "sample_shop_app.tests.test_shop.test_pricing_tax_and_shipping_threshold",
+      "type": "test",
+      "name": "test_pricing_tax_and_shipping_threshold",
+      "file": "sample_shop_app/tests/test_shop.py",
+      "lineno": 52,
+      "complexity": 1,
+      "docstring": "Pricing applies 8% tax and waives shipping at or above the $100 threshold."
+    },
+    {
+      "id": "sample_shop_app.tests.test_shop.test_inventory_stock_check_and_deduction",
+      "type": "test",
+      "name": "test_inventory_stock_check_and_deduction",
+      "file": "sample_shop_app/tests/test_shop.py",
+      "lineno": 71,
+      "complexity": 2,
+      "docstring": "Inventory verifies stock availability and raises on over-deduction."
+    },
+    {
+      "id": "sample_shop_app.tests.test_shop.test_add_item_exceeding_stock_raises",
+      "type": "test",
+      "name": "test_add_item_exceeding_stock_raises",
+      "file": "sample_shop_app/tests/test_shop.py",
+      "lineno": 85,
+      "complexity": 2,
+      "docstring": "Adding more units than available across repeated calls raises ValueError."
+    },
+    {
+      "id": "sample_shop_app.tests.test_shop.test_checkout_creates_order_deducts_inventory_and_clears_cart",
+      "type": "test",
+      "name": "test_checkout_creates_order_deducts_inventory_and_clears_cart",
+      "file": "sample_shop_app/tests/test_shop.py",
+      "lineno": 95,
+      "complexity": 1,
+      "docstring": "Checkout returns an Order, deducts stock, and clears the cart."
+    }
+  ],
+  "edges": [
+    {
+      "source": "sample_shop_app",
+      "target": "sample_shop_app.cart",
+      "type": "imports"
+    },
+    {
+      "source": "sample_shop_app",
+      "target": "sample_shop_app.inventory",
+      "type": "imports"
+    },
+    {
+      "source": "sample_shop_app",
+      "target": "sample_shop_app.models",
+      "type": "imports"
+    },
+    {
+      "source": "sample_shop_app",
+      "target": "sample_shop_app.pricing",
+      "type": "imports"
+    },
+    {
+      "source": "sample_shop_app.cart",
+      "target": "sample_shop_app.cart.ShoppingCart",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.cart",
+      "target": "sample_shop_app.inventory",
+      "type": "imports"
+    },
+    {
+      "source": "sample_shop_app.cart",
+      "target": "sample_shop_app.models",
+      "type": "imports"
+    },
+    {
+      "source": "sample_shop_app.cart",
+      "target": "sample_shop_app.pricing",
+      "type": "imports"
+    },
+    {
+      "source": "sample_shop_app.cart.ShoppingCart",
+      "target": "sample_shop_app.cart.ShoppingCart.__init__",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.cart.ShoppingCart",
+      "target": "sample_shop_app.cart.ShoppingCart.add_item",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.cart.ShoppingCart",
+      "target": "sample_shop_app.cart.ShoppingCart.checkout",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.cart.ShoppingCart",
+      "target": "sample_shop_app.cart.ShoppingCart.get_items",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.cart.ShoppingCart",
+      "target": "sample_shop_app.cart.ShoppingCart.get_summary",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.cart.ShoppingCart",
+      "target": "sample_shop_app.cart.ShoppingCart.remove_item",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.cart.ShoppingCart.add_item",
+      "target": "sample_shop_app.inventory.Inventory.check_stock",
+      "type": "calls"
+    },
+    {
+      "source": "sample_shop_app.cart.ShoppingCart.add_item",
+      "target": "sample_shop_app.inventory.Inventory.get_product",
+      "type": "calls"
+    },
+    {
+      "source": "sample_shop_app.cart.ShoppingCart.add_item",
+      "target": "sample_shop_app.models.CartItem",
+      "type": "calls"
+    },
+    {
+      "source": "sample_shop_app.cart.ShoppingCart.checkout",
+      "target": "sample_shop_app.cart.ShoppingCart.get_items",
+      "type": "calls"
+    },
+    {
+      "source": "sample_shop_app.cart.ShoppingCart.checkout",
+      "target": "sample_shop_app.inventory.Inventory.check_stock",
+      "type": "calls"
+    },
+    {
+      "source": "sample_shop_app.cart.ShoppingCart.checkout",
+      "target": "sample_shop_app.inventory.Inventory.deduct_stock",
+      "type": "calls"
+    },
+    {
+      "source": "sample_shop_app.cart.ShoppingCart.checkout",
+      "target": "sample_shop_app.models.CartItem",
+      "type": "calls"
+    },
+    {
+      "source": "sample_shop_app.cart.ShoppingCart.checkout",
+      "target": "sample_shop_app.models.Order",
+      "type": "calls"
+    },
+    {
+      "source": "sample_shop_app.cart.ShoppingCart.checkout",
+      "target": "sample_shop_app.pricing.calculate_order_totals",
+      "type": "calls"
+    },
+    {
+      "source": "sample_shop_app.cart.ShoppingCart.get_summary",
+      "target": "sample_shop_app.cart.ShoppingCart.get_items",
+      "type": "calls"
+    },
+    {
+      "source": "sample_shop_app.cart.ShoppingCart.get_summary",
+      "target": "sample_shop_app.pricing.calculate_order_totals",
+      "type": "calls"
+    },
+    {
+      "source": "sample_shop_app.inventory",
+      "target": "sample_shop_app.inventory.Inventory",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.inventory",
+      "target": "sample_shop_app.models",
+      "type": "imports"
+    },
+    {
+      "source": "sample_shop_app.inventory.Inventory",
+      "target": "sample_shop_app.inventory.Inventory.__init__",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.inventory.Inventory",
+      "target": "sample_shop_app.inventory.Inventory.add_product",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.inventory.Inventory",
+      "target": "sample_shop_app.inventory.Inventory.check_stock",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.inventory.Inventory",
+      "target": "sample_shop_app.inventory.Inventory.deduct_stock",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.inventory.Inventory",
+      "target": "sample_shop_app.inventory.Inventory.get_product",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.inventory.Inventory",
+      "target": "sample_shop_app.inventory.Inventory.restock",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.inventory.Inventory.check_stock",
+      "target": "sample_shop_app.inventory.Inventory.get_product",
+      "type": "calls"
+    },
+    {
+      "source": "sample_shop_app.inventory.Inventory.deduct_stock",
+      "target": "sample_shop_app.inventory.Inventory.get_product",
+      "type": "calls"
+    },
+    {
+      "source": "sample_shop_app.inventory.Inventory.restock",
+      "target": "sample_shop_app.inventory.Inventory.get_product",
+      "type": "calls"
+    },
+    {
+      "source": "sample_shop_app.models",
+      "target": "sample_shop_app.models.CartItem",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.models",
+      "target": "sample_shop_app.models.Order",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.models",
+      "target": "sample_shop_app.models.Product",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.models.CartItem",
+      "target": "sample_shop_app.models.CartItem.__post_init__",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.models.CartItem",
+      "target": "sample_shop_app.models.CartItem.line_total",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.models.Product",
+      "target": "sample_shop_app.models.Product.__post_init__",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.pricing",
+      "target": "sample_shop_app.models",
+      "type": "imports"
+    },
+    {
+      "source": "sample_shop_app.pricing",
+      "target": "sample_shop_app.pricing.calculate_order_totals",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.pricing",
+      "target": "sample_shop_app.pricing.calculate_shipping",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.pricing",
+      "target": "sample_shop_app.pricing.calculate_subtotal",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.pricing",
+      "target": "sample_shop_app.pricing.calculate_tax",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.pricing.calculate_order_totals",
+      "target": "sample_shop_app.pricing.calculate_shipping",
+      "type": "calls"
+    },
+    {
+      "source": "sample_shop_app.pricing.calculate_order_totals",
+      "target": "sample_shop_app.pricing.calculate_subtotal",
+      "type": "calls"
+    },
+    {
+      "source": "sample_shop_app.pricing.calculate_order_totals",
+      "target": "sample_shop_app.pricing.calculate_tax",
+      "type": "calls"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop",
+      "target": "sample_shop_app.cart",
+      "type": "imports"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop",
+      "target": "sample_shop_app.inventory",
+      "type": "imports"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop",
+      "target": "sample_shop_app.models",
+      "type": "imports"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop",
+      "target": "sample_shop_app.pricing",
+      "type": "imports"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop",
+      "target": "sample_shop_app.tests.test_shop._build_inventory",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop",
+      "target": "sample_shop_app.tests.test_shop.test_add_item_exceeding_stock_raises",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop",
+      "target": "sample_shop_app.tests.test_shop.test_add_items_and_subtotal",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop",
+      "target": "sample_shop_app.tests.test_shop.test_checkout_creates_order_deducts_inventory_and_clears_cart",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop",
+      "target": "sample_shop_app.tests.test_shop.test_inventory_stock_check_and_deduction",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop",
+      "target": "sample_shop_app.tests.test_shop.test_pricing_tax_and_shipping_threshold",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop",
+      "target": "sample_shop_app.tests.test_shop.test_remove_item_partial_and_full",
+      "type": "defines"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop._build_inventory",
+      "target": "sample_shop_app.inventory.Inventory",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop._build_inventory",
+      "target": "sample_shop_app.inventory.Inventory.add_product",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop._build_inventory",
+      "target": "sample_shop_app.models.Product",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_add_item_exceeding_stock_raises",
+      "target": "sample_shop_app.cart.ShoppingCart",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_add_item_exceeding_stock_raises",
+      "target": "sample_shop_app.cart.ShoppingCart.add_item",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_add_item_exceeding_stock_raises",
+      "target": "sample_shop_app.tests.test_shop._build_inventory",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_add_items_and_subtotal",
+      "target": "sample_shop_app.cart.ShoppingCart",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_add_items_and_subtotal",
+      "target": "sample_shop_app.cart.ShoppingCart.add_item",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_add_items_and_subtotal",
+      "target": "sample_shop_app.cart.ShoppingCart.get_summary",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_add_items_and_subtotal",
+      "target": "sample_shop_app.tests.test_shop._build_inventory",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_checkout_creates_order_deducts_inventory_and_clears_cart",
+      "target": "sample_shop_app.cart.ShoppingCart",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_checkout_creates_order_deducts_inventory_and_clears_cart",
+      "target": "sample_shop_app.cart.ShoppingCart.add_item",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_checkout_creates_order_deducts_inventory_and_clears_cart",
+      "target": "sample_shop_app.cart.ShoppingCart.checkout",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_checkout_creates_order_deducts_inventory_and_clears_cart",
+      "target": "sample_shop_app.cart.ShoppingCart.get_items",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_checkout_creates_order_deducts_inventory_and_clears_cart",
+      "target": "sample_shop_app.inventory.Inventory.get_product",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_checkout_creates_order_deducts_inventory_and_clears_cart",
+      "target": "sample_shop_app.tests.test_shop._build_inventory",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_inventory_stock_check_and_deduction",
+      "target": "sample_shop_app.inventory.Inventory.check_stock",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_inventory_stock_check_and_deduction",
+      "target": "sample_shop_app.inventory.Inventory.deduct_stock",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_inventory_stock_check_and_deduction",
+      "target": "sample_shop_app.tests.test_shop._build_inventory",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_pricing_tax_and_shipping_threshold",
+      "target": "sample_shop_app.models.CartItem",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_pricing_tax_and_shipping_threshold",
+      "target": "sample_shop_app.models.Product",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_pricing_tax_and_shipping_threshold",
+      "target": "sample_shop_app.pricing.calculate_order_totals",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_pricing_tax_and_shipping_threshold",
+      "target": "sample_shop_app.pricing.calculate_shipping",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_pricing_tax_and_shipping_threshold",
+      "target": "sample_shop_app.pricing.calculate_subtotal",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_pricing_tax_and_shipping_threshold",
+      "target": "sample_shop_app.pricing.calculate_tax",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_remove_item_partial_and_full",
+      "target": "sample_shop_app.cart.ShoppingCart",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_remove_item_partial_and_full",
+      "target": "sample_shop_app.cart.ShoppingCart.add_item",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_remove_item_partial_and_full",
+      "target": "sample_shop_app.cart.ShoppingCart.get_items",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_remove_item_partial_and_full",
+      "target": "sample_shop_app.cart.ShoppingCart.remove_item",
+      "type": "tests"
+    },
+    {
+      "source": "sample_shop_app.tests.test_shop.test_remove_item_partial_and_full",
+      "target": "sample_shop_app.tests.test_shop._build_inventory",
+      "type": "tests"
+    }
+  ]
+}

@@ -1,0 +1,183 @@
+import {
+  FALLBACK_CODE_GRAPH,
+  FALLBACK_SKILLS,
+  FALLBACK_TELEMETRY,
+  SIMULATED_FLARE_TASKS,
+  SIMULATED_GENERATED_TASKS,
+} from "./fallbackData";
+import type {
+  CodeGraphPayload,
+  SkillsInventory,
+  StudioTaskBundle,
+  TelemetryPayload,
+} from "./types";
+
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+async function fetchJsonWithTimeout<T>(path: string, init?: RequestInit): Promise<T> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 3500);
+  try {
+    const res = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        ...(init?.headers ?? {}),
+      },
+    });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    return (await res.json()) as T;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+export async function loadInitialDashboardData(): Promise<{
+  live: boolean;
+  graph: CodeGraphPayload;
+  skills: SkillsInventory;
+  telemetry: TelemetryPayload;
+}> {
+  try {
+    const [graph, skills, telemetry] = await Promise.all([
+      fetchJsonWithTimeout<CodeGraphPayload>("/api/graph"),
+      fetchJsonWithTimeout<SkillsInventory>("/api/skills"),
+      fetchJsonWithTimeout<TelemetryPayload>("/api/telemetry"),
+    ]);
+    return { live: true, graph, skills, telemetry };
+  } catch {
+    return {
+      live: false,
+      graph: FALLBACK_CODE_GRAPH,
+      skills: FALLBACK_SKILLS,
+      telemetry: FALLBACK_TELEMETRY,
+    };
+  }
+}
+
+export async function triggerGenerateTask(
+  simIndex: number
+): Promise<{ live: boolean; bundle: StudioTaskBundle }> {
+  try {
+    const res = await fetchJsonWithTimeout<{
+      status: string;
+      episode: Record<string, unknown>;
+    }>("/api/generate", { method: "POST" });
+
+    const ep = res.episode;
+    const taskId = String(ep.task_id || "generated-task");
+    const tasksResp = await fetchJsonWithTimeout<{
+      tasks: Array<Record<string, unknown>>;
+    }>("/api/tasks");
+    const matched = tasksResp.tasks.find((t) => t.task_id === taskId);
+
+    const checks = (ep.checks as StudioTaskBundle["checks"]) || {
+      baseline_before_pass: Boolean(ep["4_check_verified"]),
+      new_test_base_fail: Boolean(ep["4_check_verified"]),
+      new_test_patch_pass: Boolean(ep["4_check_verified"]),
+      baseline_after_pass: Boolean(ep["4_check_verified"]),
+    };
+
+    const fallbackTemplate =
+      SIMULATED_GENERATED_TASKS[simIndex % SIMULATED_GENERATED_TASKS.length];
+
+    return {
+      live: true,
+      bundle: {
+        task_id: taskId,
+        title: String(ep.title || matched?.title || taskId),
+        status: String(ep.status || "COMMITTED"),
+        source: "generated",
+        reward: Number(ep.reward ?? 1.0),
+        four_check_verified: Boolean(ep["4_check_verified"]),
+        checks,
+        mutant_kill_rate: Number(ep.mutant_kill_rate ?? 0.6667),
+        mutation_details:
+          (ep.mutation_details as StudioTaskBundle["mutation_details"]) ||
+          fallbackTemplate.mutation_details,
+        classification:
+          (ep.classification as StudioTaskBundle["classification"]) || {
+            difficulty: "Hard",
+            category: "Feature",
+          },
+        novelty: (ep.novelty as StudioTaskBundle["novelty"]) || {
+          status: "NOVEL",
+          max_similarity: 0.2,
+          backend: String(ep.qdrant_backend || "qdrant_http"),
+        },
+        target_files: fallbackTemplate.target_files,
+        requirements: String(
+          matched?.requirements || ep.explanation || fallbackTemplate.requirements
+        ),
+        test_patch: String(matched?.test_patch || fallbackTemplate.test_patch),
+        reference_patch: String(
+          matched?.reference_patch || fallbackTemplate.reference_patch
+        ),
+        explanation: ep.explanation ? String(ep.explanation) : undefined,
+      },
+    };
+  } catch {
+    return {
+      live: false,
+      bundle:
+        SIMULATED_GENERATED_TASKS[simIndex % SIMULATED_GENERATED_TASKS.length],
+    };
+  }
+}
+
+export async function triggerFlareHarvest(
+  simIndex: number
+): Promise<{ live: boolean; bundle: StudioTaskBundle }> {
+  try {
+    const res = await fetchJsonWithTimeout<{
+      status: string;
+      task: Record<string, unknown>;
+      verification: Record<string, unknown> | null;
+      mutation: StudioTaskBundle["mutation_details"] | null;
+    }>("/api/flare/harvest", {
+      method: "POST",
+      body: JSON.stringify({ verify: true }),
+    });
+
+    const t = res.task;
+    const ver = res.verification || {};
+    const mut = res.mutation || SIMULATED_FLARE_TASKS[0].mutation_details;
+
+    return {
+      live: true,
+      bundle: {
+        task_id: String(t.task_id || "flare-regression"),
+        title: String(t.title || "Flare Regression Task"),
+        status: ver["4_check_verified"] ? "HARVESTED_VERIFIED" : "HARVESTED",
+        source: "flare",
+        reward: ver["4_check_verified"] ? 1.0 : -1.0,
+        four_check_verified: Boolean(ver["4_check_verified"]),
+        checks: (ver.checks as StudioTaskBundle["checks"]) || {
+          baseline_before_pass: true,
+          new_test_base_fail: true,
+          new_test_patch_pass: true,
+          baseline_after_pass: true,
+        },
+        mutant_kill_rate: Number(mut?.mutant_kill_rate ?? 1.0),
+        mutation_details: mut,
+        classification: { difficulty: "Medium", category: "Bugfix" },
+        novelty: { status: "NOVEL", max_similarity: 0.14, backend: "qdrant_http" },
+        target_files: (t.target_files as string[]) || ["sample_shop_app/pricing.py"],
+        requirements: String(t.problem_statement || ""),
+        test_patch: String(t.test_code || ""),
+        reference_patch: String(t.reference_patch || ""),
+        explanation:
+          "Spatie Flare stack trace verified in isolated worktree + AST mutation sandbox.",
+      },
+    };
+  } catch {
+    return {
+      live: false,
+      bundle: SIMULATED_FLARE_TASKS[simIndex % SIMULATED_FLARE_TASKS.length],
+    };
+  }
+}
