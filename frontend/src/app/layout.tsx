@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Schibsted_Grotesk } from "next/font/google";
+import { LeftChatDrawer } from "@/components/LeftChatDrawer";
 import "./globals.css";
 
 const schibsted = Schibsted_Grotesk({
@@ -29,6 +30,7 @@ export default function RootLayout({
     <html lang="en" className={`${schibsted.variable} ${jetbrainsMono.variable}`}>
       <body className="min-h-screen bg-forge-bg font-sans text-forge-ink antialiased">
         {children}
+        <LeftChatDrawer />
       </body>
     </html>
   );

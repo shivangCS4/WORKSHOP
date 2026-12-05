@@ -10,18 +10,21 @@ from typing import Any
 
 from fastapi import Body, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from analytics.metrics_engine import MetricsEngine  # noqa: E402
+from core.chat_orchestrator import ChatOrchestrator  # noqa: E402
 from core.flare_harvester import FlareHarvester  # noqa: E402
 from core.git_guard import GitGuard  # noqa: E402
 from core.knowledge_graph import build_knowledge_graph  # noqa: E402
 from core.mutation_tester import MutationTester  # noqa: E402
 from core.rl_orchestrator import RLOrchestrator  # noqa: E402
 from core.skill_bridge import SkillBridge  # noqa: E402
+from core.superpowers_engine import diagnose_session, dispatch_parallel_tasks  # noqa: E402
 from harness.self_improver import SelfImprover  # noqa: E402
 
 _fastapi_kwargs: dict[str, Any] = {
@@ -233,3 +236,37 @@ def n8n_webhook(body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, 
         "episode": episode,
         "confusion_matrix": orchestrator.metrics_engine.get_confusion_matrix(),
     }
+
+
+@app.post("/api/superpowers/parallel")
+def superpowers_parallel() -> dict[str, Any]:
+    """Dispatch 2 independent verification tracks concurrently in isolated worktrees."""
+    return dispatch_parallel_tasks(repo_root=REPO_ROOT)
+
+
+@app.get("/api/superpowers/diagnose")
+def superpowers_diagnose() -> dict[str, Any]:
+    """Run diagnosing-superpowers session forensics across telemetry, ledger, and traces."""
+    return diagnose_session(repo_root=REPO_ROOT)
+
+
+class ChatRequest(BaseModel):
+    """Payload schema for FORGEBENCH Copilot chat requests."""
+
+    message: str = Field(..., min_length=1)
+    history: list[dict[str, Any]] = Field(default_factory=list)
+
+
+@app.get("/api/mcp/status")
+def get_mcp_status() -> dict[str, Any]:
+    """Return live status across n8n Cloud MCP, Graphify AST, Spatie Flare, Context7, and Superpowers."""
+    return ChatOrchestrator(repo_root=REPO_ROOT).get_mcp_status()
+
+
+@app.post("/api/chat")
+def post_chat(req: ChatRequest) -> dict[str, Any]:
+    """Route user chat query across FORGEBENCH MCPs and deterministic tools."""
+    return ChatOrchestrator(repo_root=REPO_ROOT).handle_chat(
+        message=req.message,
+        history=req.history,
+    )

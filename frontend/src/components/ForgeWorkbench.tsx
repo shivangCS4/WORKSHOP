@@ -15,6 +15,7 @@ import type {
 } from "@/lib/types";
 import { ForgeLogo } from "./ForgeLogo";
 import { KnowledgeGraphAndSkills } from "./KnowledgeGraphAndSkills";
+import { SuperpowersPipelinePanel } from "./SuperpowersPipelinePanel";
 import { TaskMutationStudio } from "./TaskMutationStudio";
 import { TelemetryAndCoFounders } from "./TelemetryAndCoFounders";
 
@@ -160,6 +161,8 @@ export function ForgeWorkbench() {
         liveConnected={liveConnected}
         onRefreshTelemetry={refreshAll}
       />
+
+      <SuperpowersPipelinePanel superpowers={skills.superpowers_v7} />
 
       <KnowledgeGraphAndSkills graph={graph} skills={skills} />
 

@@ -95,11 +95,69 @@ export interface McpServerEntry {
   env_keys: string[];
 }
 
+export interface SuperpowersSubSkill {
+  name: string;
+  display_name: string;
+  category: "Testing" | "Debugging" | "Collaboration" | "Meta";
+  description?: string;
+  path?: string;
+}
+
+export interface SuperpowersV7Inventory {
+  version: string;
+  total_sub_skills: number;
+  categories: {
+    Testing: string[];
+    Debugging: string[];
+    Collaboration: string[];
+    Meta: string[];
+  };
+  sub_skills: SuperpowersSubSkill[];
+}
+
+export interface ParallelTrackResult {
+  track: number;
+  task_id: string;
+  worktree_branch: string;
+  passed: boolean;
+  "4_check_verified": boolean;
+  mutant_kill_rate: number;
+  review: {
+    passed: boolean;
+    spec_compliance: { passed: boolean; patched_files: string[]; issues: string[] };
+    code_quality: { passed: boolean; issues: string[] };
+  };
+}
+
+export interface ParallelDispatchPayload {
+  parallel_count: number;
+  all_passed: boolean;
+  worktree_clean: boolean;
+  elapsed_ms: number;
+  results: ParallelTrackResult[];
+}
+
+export interface SessionForensicsPayload {
+  health_verdict: "HEALTHY" | "DEGRADED" | "NO_DATA" | string;
+  skills_triggered: string[];
+  rollback_causes: Record<string, number>;
+  review_gate_stats: {
+    total_task_bundles: number;
+    four_check_verified_count: number;
+    avg_mutant_kill_rate: number;
+    confusion_matrix_f1: number;
+    mdp_episodes_logged: number;
+  };
+  learned_guardrails_count: number;
+  evidence_citations: string[];
+}
+
 export interface SkillsInventory {
   skills_count: number;
   mcp_count: number;
   skills: SkillEntry[];
   mcp_servers: McpServerEntry[];
+  superpowers_v7?: SuperpowersV7Inventory;
 }
 
 export interface TelemetryPayload {

@@ -1,8 +1,11 @@
 import codeGraphRaw from "./codeGraphFallback.json";
 import type {
   CodeGraphPayload,
+  ParallelDispatchPayload,
+  SessionForensicsPayload,
   SkillsInventory,
   StudioTaskBundle,
+  SuperpowersV7Inventory,
   TelemetryPayload,
 } from "./types";
 
@@ -76,6 +79,122 @@ export const FALLBACK_SKILLS: SkillsInventory = {
       args: ["-y", "@modelcontextprotocol/server-sequential-thinking"],
       env_keys: [],
     },
+  ],
+  superpowers_v7: {
+    version: "7.0.2",
+    total_sub_skills: 15,
+    categories: {
+      Testing: ["test-driven-development", "verification-before-completion"],
+      Debugging: ["systematic-debugging", "diagnosing-superpowers"],
+      Collaboration: [
+        "brainstorming",
+        "dispatching-parallel-agents",
+        "executing-plans",
+        "finishing-a-development-branch",
+        "receiving-code-review",
+        "requesting-code-review",
+        "subagent-driven-development",
+        "using-git-worktrees",
+        "writing-plans",
+      ],
+      Meta: ["using-superpowers", "writing-skills"],
+    },
+    sub_skills: [
+      { name: "test-driven-development", display_name: "test-driven-development", category: "Testing" },
+      { name: "verification-before-completion", display_name: "verification-before-completion", category: "Testing" },
+      { name: "systematic-debugging", display_name: "systematic-debugging", category: "Debugging" },
+      { name: "diagnosing-superpowers", display_name: "diagnosing-superpowers", category: "Debugging" },
+      { name: "brainstorming", display_name: "brainstorming", category: "Collaboration" },
+      { name: "dispatching-parallel-agents", display_name: "dispatching-parallel-agents", category: "Collaboration" },
+      { name: "executing-plans", display_name: "executing-plans", category: "Collaboration" },
+      { name: "finishing-a-development-branch", display_name: "finishing-a-development-branch", category: "Collaboration" },
+      { name: "receiving-code-review", display_name: "receiving-code-review", category: "Collaboration" },
+      { name: "requesting-code-review", display_name: "requesting-code-review", category: "Collaboration" },
+      { name: "subagent-driven-development", display_name: "subagent-driven-development", category: "Collaboration" },
+      { name: "using-git-worktrees", display_name: "using-git-worktrees", category: "Collaboration" },
+      { name: "writing-plans", display_name: "writing-plans", category: "Collaboration" },
+      { name: "using-superpowers", display_name: "using-superpowers", category: "Meta" },
+      { name: "writing-skills", display_name: "writing-skills", category: "Meta" },
+    ],
+  },
+};
+
+export const FALLBACK_SUPERPOWERS_V7: SuperpowersV7Inventory =
+  FALLBACK_SKILLS.superpowers_v7 as SuperpowersV7Inventory;
+
+export const SIMULATED_PARALLEL_DISPATCH: ParallelDispatchPayload = {
+  parallel_count: 2,
+  all_passed: true,
+  worktree_clean: true,
+  elapsed_ms: 4820.4,
+  results: [
+    {
+      track: 1,
+      task_id: "task-promo-coupon-support",
+      worktree_branch: "task/par-1-task-promo-coupon-support",
+      passed: true,
+      "4_check_verified": true,
+      mutant_kill_rate: 1.0,
+      review: {
+        passed: true,
+        spec_compliance: {
+          passed: true,
+          patched_files: [
+            "sample_shop_app/models.py",
+            "sample_shop_app/pricing.py",
+            "sample_shop_app/cart.py",
+          ],
+          issues: [],
+        },
+        code_quality: { passed: true, issues: [] },
+      },
+    },
+    {
+      track: 2,
+      task_id: "task-tiered-bulk-discounts",
+      worktree_branch: "task/par-2-task-tiered-bulk-discounts",
+      passed: true,
+      "4_check_verified": true,
+      mutant_kill_rate: 0.6667,
+      review: {
+        passed: true,
+        spec_compliance: {
+          passed: true,
+          patched_files: ["sample_shop_app/pricing.py"],
+          issues: [],
+        },
+        code_quality: { passed: true, issues: [] },
+      },
+    },
+  ],
+};
+
+export const SIMULATED_SESSION_FORENSICS: SessionForensicsPayload = {
+  health_verdict: "HEALTHY",
+  skills_triggered: [
+    "using-superpowers",
+    "test-driven-development",
+    "using-git-worktrees",
+    "verification-before-completion",
+    "mutation-testing",
+    "dispatching-parallel-agents",
+    "systematic-debugging",
+    "diagnosing-superpowers",
+  ],
+  rollback_causes: {},
+  review_gate_stats: {
+    total_task_bundles: 4,
+    four_check_verified_count: 4,
+    avg_mutant_kill_rate: 0.75,
+    confusion_matrix_f1: 1.0,
+    mdp_episodes_logged: 4,
+  },
+  learned_guardrails_count: 6,
+  evidence_citations: [
+    "analytics/telemetry.json:1 (episodes=4, f1=1.0)",
+    "harness/failure_ledger.json:1 (guardrails=6, failures=0)",
+    "generated_tasks/task-promo-coupon-support/rl_trace.json:1 (status=COMMITTED)",
+    "generated_tasks/task-tiered-bulk-discounts/rl_trace.json:1 (status=COMMITTED)",
   ],
 };
 

@@ -4,9 +4,13 @@ import {
   FALLBACK_TELEMETRY,
   SIMULATED_FLARE_TASKS,
   SIMULATED_GENERATED_TASKS,
+  SIMULATED_PARALLEL_DISPATCH,
+  SIMULATED_SESSION_FORENSICS,
 } from "./fallbackData";
 import type {
   CodeGraphPayload,
+  ParallelDispatchPayload,
+  SessionForensicsPayload,
   SkillsInventory,
   StudioTaskBundle,
   TelemetryPayload,
@@ -179,5 +183,34 @@ export async function triggerFlareHarvest(
       live: false,
       bundle: SIMULATED_FLARE_TASKS[simIndex % SIMULATED_FLARE_TASKS.length],
     };
+  }
+}
+
+export async function triggerParallelDispatch(): Promise<{
+  live: boolean;
+  data: ParallelDispatchPayload;
+}> {
+  try {
+    const data = await fetchJsonWithTimeout<ParallelDispatchPayload>(
+      "/api/superpowers/parallel",
+      { method: "POST" }
+    );
+    return { live: true, data };
+  } catch {
+    return { live: false, data: SIMULATED_PARALLEL_DISPATCH };
+  }
+}
+
+export async function fetchSessionForensics(): Promise<{
+  live: boolean;
+  data: SessionForensicsPayload;
+}> {
+  try {
+    const data = await fetchJsonWithTimeout<SessionForensicsPayload>(
+      "/api/superpowers/diagnose"
+    );
+    return { live: true, data };
+  } catch {
+    return { live: false, data: SIMULATED_SESSION_FORENSICS };
   }
 }
