@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import Body, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -16,7 +16,12 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from analytics.metrics_engine import MetricsEngine  # noqa: E402
+from core.flare_harvester import FlareHarvester  # noqa: E402
+from core.git_guard import GitGuard  # noqa: E402
+from core.knowledge_graph import build_knowledge_graph  # noqa: E402
+from core.mutation_tester import MutationTester  # noqa: E402
 from core.rl_orchestrator import RLOrchestrator  # noqa: E402
+from core.skill_bridge import SkillBridge  # noqa: E402
 from harness.self_improver import SelfImprover  # noqa: E402
 
 _fastapi_kwargs: dict[str, Any] = {
@@ -150,6 +155,81 @@ def generate_task() -> dict[str, Any]:
     episode = orchestrator.run_episode()
     return {
         "status": episode.get("status"),
+        "episode": episode,
+        "confusion_matrix": orchestrator.metrics_engine.get_confusion_matrix(),
+    }
+
+
+@app.get("/api/skills")
+def get_skills() -> dict[str, Any]:
+    """Expose active skills in .agents/skills/ and MCP servers in .agents/mcp_config.json."""
+    bridge = SkillBridge(repo_root=REPO_ROOT)
+    return bridge.get_inventory()
+
+
+@app.get("/api/graph")
+def get_code_graph() -> dict[str, Any]:
+    """Return AST knowledge graph from analytics/code_graph.json (building if missing)."""
+    graph_path = REPO_ROOT / "analytics" / "code_graph.json"
+    if graph_path.exists():
+        return json.loads(graph_path.read_text(encoding="utf-8"))
+    return build_knowledge_graph(
+        source_dir=REPO_ROOT / "sample_shop_app",
+        output_path=graph_path,
+    )
+
+
+@app.post("/api/flare/harvest")
+def harvest_flare_crash(body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
+    """Ingest a Spatie Flare crash payload and optionally verify FAIL_TO_PASS + mutation score."""
+    harvester = FlareHarvester(repo_root=REPO_ROOT)
+    task = harvester.harvest(
+        trace_id=body.get("trace_id"),
+        payload=body.get("payload"),
+    )
+    should_verify = bool(body.get("verify", True))
+    verification = None
+    mutation = None
+    if should_verify:
+        guard = GitGuard(repo_root=REPO_ROOT)
+        verification = guard.verify_fail_to_pass(
+            task_id=task["task_id"],
+            test_rel_path=task["test_rel_path"],
+            test_code=task["test_code"],
+            reference_patch=task["reference_patch"],
+        )
+        if verification.get("4_check_verified"):
+            mutation = MutationTester(repo_root=REPO_ROOT).verify_patch_mutations(
+                target_files=task["target_files"],
+                reference_patch=task["reference_patch"],
+                test_rel_path=task["test_rel_path"],
+                test_code=task["test_code"],
+            )
+    return {
+        "status": "HARVESTED",
+        "task": task,
+        "verification": verification,
+        "mutation": mutation,
+    }
+
+
+@app.post("/api/webhooks/n8n")
+def n8n_webhook(body: dict[str, Any] = Body(default_factory=dict)) -> dict[str, Any]:
+    """Handle n8n pipeline webhook triggers ('generate', 'flare_harvest', or 'status')."""
+    action = str(body.get("action") or "generate").lower()
+    if action == "flare_harvest":
+        return harvest_flare_crash(body)
+    if action == "status":
+        return {
+            "health": get_health(),
+            "skills": get_skills(),
+            "telemetry": get_telemetry(),
+        }
+    orchestrator = create_orchestrator()
+    episode = orchestrator.run_episode()
+    return {
+        "status": episode.get("status"),
+        "action": action,
         "episode": episode,
         "confusion_matrix": orchestrator.metrics_engine.get_confusion_matrix(),
     }

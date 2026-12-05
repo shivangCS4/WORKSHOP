@@ -13,7 +13,7 @@
     ]
   },
   "confusion_matrix": {
-    "tp": 2,
+    "tp": 4,
     "fp": 0,
     "fn": 0,
     "tn": 0,
@@ -22,9 +22,9 @@
     "f1_score": 1.0
   },
   "rl_state": {
-    "commit_hash": "0179e9a",
+    "commit_hash": "98f31fe",
     "wiki_lint_status": "PASS",
-    "novelty_score": 0.7775,
+    "novelty_score": 0.654,
     "consecutive_rollbacks": 0,
     "consecutive_successes": 2,
     "temperature": 0.75,
@@ -174,6 +174,209 @@
       "qdrant_backend": "qdrant_http",
       "explanation": "[FORGEBENCH Update] Bhai, status clear hai: Task task-tiered-bulk-discounts verified FAIL_TO_PASS (Pricing/Hard).",
       "bundle_dir": "generated_tasks/task-tiered-bulk-discounts"
+    },
+    {
+      "timestamp": "2026-12-05T04:05:05.342965+00:00",
+      "task_id": "task-low-stock-and-cart-update",
+      "title": "Add inventory low-stock alerts and cart quantity updates",
+      "status": "COMMITTED",
+      "4_check_verified": true,
+      "checks": {
+        "baseline_before_pass": true,
+        "new_test_base_fail": true,
+        "new_test_patch_pass": true,
+        "baseline_after_pass": true
+      },
+      "mutant_kill_rate": 0.6667,
+      "mutation_details": {
+        "passed": true,
+        "total_mutants": 3,
+        "killed_mutants": 2,
+        "survived_mutants": 1,
+        "mutant_kill_rate": 0.6667,
+        "threshold": 0.5,
+        "mutants": [
+          {
+            "file": "sample_shop_app/inventory.py",
+            "mutation": "L53: flip Lt -> LtE",
+            "killed": false,
+            "exit_code": 0
+          },
+          {
+            "file": "sample_shop_app/inventory.py",
+            "mutation": "L55: early return None",
+            "killed": true,
+            "exit_code": 1
+          },
+          {
+            "file": "sample_shop_app/inventory.py",
+            "mutation": "L21: early return None",
+            "killed": true,
+            "exit_code": 1
+          }
+        ]
+      },
+      "actions": [
+        "COMPILE_WIKI",
+        "PROPOSE_TASK",
+        "CHECK_NOVELTY",
+        "GEN_TEST",
+        "GEN_PATCH",
+        "VERIFY_BASE_FAIL",
+        "VERIFY_PATCH_PASS",
+        "COMMIT_TASK"
+      ],
+      "reward": 1.0,
+      "observation": {
+        "base_exit_code": 1,
+        "patched_exit_code": 0,
+        "cosine_similarity": 0.1754,
+        "ast_diff_complexity": 35
+      },
+      "state": {
+        "commit_hash": "98f31fe",
+        "wiki_lint_status": "PASS",
+        "novelty_score": 0.8246,
+        "consecutive_rollbacks": 0,
+        "consecutive_successes": 1,
+        "temperature": 0.75,
+        "pacing_mode": "NORMAL",
+        "batch_size": 1,
+        "active_guardrails": [
+          "Reject task proposals whose embedding cosine similarity is >= 0.85 against previously generated tasks.",
+          "Always restore a clean working tree via automatic git reset --hard after any failed probe or evaluation run.",
+          "Keep generated patches minimal, deterministic, and free of unrequested external dependencies."
+        ]
+      },
+      "novelty": {
+        "is_duplicate": false,
+        "status": "NOVEL",
+        "max_similarity": 0.1754,
+        "matched_task_id": "task-promo-coupon-support",
+        "backend": "qdrant_http"
+      },
+      "features": {
+        "function_count": 4,
+        "patch_function_count": 2,
+        "branch_depth": 5,
+        "token_count": 355,
+        "domain_keywords": [
+          "stock",
+          "inventory",
+          "cart",
+          "validation",
+          "threshold"
+        ],
+        "diff_added_lines": 26
+      },
+      "classification": {
+        "difficulty": "Hard",
+        "category": "Validation"
+      },
+      "llm_backend": "offline_deterministic",
+      "qdrant_backend": "qdrant_http",
+      "explanation": "[FORGEBENCH Update] Bhai, status clear hai: Task task-low-stock-and-cart-update verified 4-check FAIL_TO_PASS + kill_rate=0.6667 (Validation/Hard).",
+      "bundle_dir": "generated_tasks/task-low-stock-and-cart-update"
+    },
+    {
+      "timestamp": "2026-12-05T04:05:11.738899+00:00",
+      "task_id": "task-batch-register-and-express-shipping",
+      "title": "Add batch SKU duplicate guard and weight-based express shipping",
+      "status": "COMMITTED",
+      "4_check_verified": true,
+      "checks": {
+        "baseline_before_pass": true,
+        "new_test_base_fail": true,
+        "new_test_patch_pass": true,
+        "baseline_after_pass": true
+      },
+      "mutant_kill_rate": 0.6667,
+      "mutation_details": {
+        "passed": true,
+        "total_mutants": 3,
+        "killed_mutants": 2,
+        "survived_mutants": 1,
+        "mutant_kill_rate": 0.6667,
+        "threshold": 0.5,
+        "mutants": [
+          {
+            "file": "sample_shop_app/inventory.py",
+            "mutation": "L59: early return None",
+            "killed": true,
+            "exit_code": 1
+          },
+          {
+            "file": "sample_shop_app/inventory.py",
+            "mutation": "L21: early return None",
+            "killed": true,
+            "exit_code": 1
+          },
+          {
+            "file": "sample_shop_app/inventory.py",
+            "mutation": "L25: flip LtE -> Lt",
+            "killed": false,
+            "exit_code": 0
+          }
+        ]
+      },
+      "actions": [
+        "COMPILE_WIKI",
+        "PROPOSE_TASK",
+        "CHECK_NOVELTY",
+        "GEN_TEST",
+        "GEN_PATCH",
+        "VERIFY_BASE_FAIL",
+        "VERIFY_PATCH_PASS",
+        "COMMIT_TASK"
+      ],
+      "reward": 1.0,
+      "observation": {
+        "base_exit_code": 2,
+        "patched_exit_code": 0,
+        "cosine_similarity": 0.346,
+        "ast_diff_complexity": 28
+      },
+      "state": {
+        "commit_hash": "98f31fe",
+        "wiki_lint_status": "PASS",
+        "novelty_score": 0.654,
+        "consecutive_rollbacks": 0,
+        "consecutive_successes": 2,
+        "temperature": 0.75,
+        "pacing_mode": "ACCELERATE",
+        "batch_size": 2,
+        "active_guardrails": [
+          "Reject task proposals whose embedding cosine similarity is >= 0.85 against previously generated tasks.",
+          "Always restore a clean working tree via automatic git reset --hard after any failed probe or evaluation run.",
+          "Keep generated patches minimal, deterministic, and free of unrequested external dependencies."
+        ]
+      },
+      "novelty": {
+        "is_duplicate": false,
+        "status": "NOVEL",
+        "max_similarity": 0.346,
+        "matched_task_id": "task-low-stock-and-cart-update",
+        "backend": "qdrant_http"
+      },
+      "features": {
+        "function_count": 4,
+        "patch_function_count": 2,
+        "branch_depth": 4,
+        "token_count": 298,
+        "domain_keywords": [
+          "shipping",
+          "inventory"
+        ],
+        "diff_added_lines": 20
+      },
+      "classification": {
+        "difficulty": "Hard",
+        "category": "Pricing"
+      },
+      "llm_backend": "offline_deterministic",
+      "qdrant_backend": "qdrant_http",
+      "explanation": "[FORGEBENCH Update] Bhai, status clear hai: Task task-batch-register-and-express-shipping verified 4-check FAIL_TO_PASS + kill_rate=0.6667 (Pricing/Hard).",
+      "bundle_dir": "generated_tasks/task-batch-register-and-express-shipping"
     }
   ],
   "classified_tasks": [
@@ -219,6 +422,47 @@
           "order"
         ],
         "diff_added_lines": 37
+      }
+    },
+    {
+      "task_id": "task-low-stock-and-cart-update",
+      "title": "Add inventory low-stock alerts and cart quantity updates",
+      "difficulty": "Hard",
+      "category": "Validation",
+      "4_check_verified": true,
+      "mutant_kill_rate": 0.6667,
+      "features": {
+        "function_count": 4,
+        "patch_function_count": 2,
+        "branch_depth": 5,
+        "token_count": 355,
+        "domain_keywords": [
+          "stock",
+          "inventory",
+          "cart",
+          "validation",
+          "threshold"
+        ],
+        "diff_added_lines": 26
+      }
+    },
+    {
+      "task_id": "task-batch-register-and-express-shipping",
+      "title": "Add batch SKU duplicate guard and weight-based express shipping",
+      "difficulty": "Hard",
+      "category": "Pricing",
+      "4_check_verified": true,
+      "mutant_kill_rate": 0.6667,
+      "features": {
+        "function_count": 4,
+        "patch_function_count": 2,
+        "branch_depth": 4,
+        "token_count": 298,
+        "domain_keywords": [
+          "shipping",
+          "inventory"
+        ],
+        "diff_added_lines": 20
       }
     }
   ]

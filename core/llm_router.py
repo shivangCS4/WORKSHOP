@@ -447,6 +447,11 @@ def test_coupon_rejects_expired_and_below_minimum() -> None:
     high_min = Coupon(code="BIG50", discount_percent=10.0, expires_on=date(2030, 1, 1), min_order_total=50.0)
     with pytest.raises(ValueError, match="minimum"):
         cart.apply_coupon(high_min, today=date(2026, 12, 4))
+
+    with pytest.raises(ValueError, match="discount_percent"):
+        Coupon(code="ZERO", discount_percent=0.0, expires_on=date(2030, 1, 1))
+    full_off = Coupon(code="FREE100", discount_percent=100.0, expires_on=date(2030, 1, 1))
+    assert full_off.discount_percent == 100.0
 '''
 
         # --- Task 2: Tiered Bulk Quantity Discounts ---
@@ -586,6 +591,63 @@ def test_cart_update_quantity_and_zero_removal() -> None:
     assert cart.get_items() == []
 '''
 
+        # --- Task 4: Batch Inventory Registration & Express Shipping Calculation ---
+        t4_inventory = inventory_src + (
+            "\n\n    def register_products(self, products: list[Product], allow_overwrite: bool = False) -> int:\n"
+            '        """Batch-register products, raising ValueError on duplicate SKUs unless allow_overwrite=True."""\n'
+            "        count = 0\n"
+            "        for product in products:\n"
+            "            if not allow_overwrite and product.sku in self._products:\n"
+            '                raise ValueError(f"Duplicate SKU registration rejected: {product.sku}")\n'
+            "            self._products[product.sku] = product\n"
+            "            count += 1\n"
+            "        return count\n"
+        )
+        t4_pricing = pricing_src + (
+            "\n\ndef calculate_express_shipping(subtotal: float, weight_kg: float) -> float:\n"
+            '    """Compute weight-tiered express shipping fee, waived above $250 subtotal."""\n'
+            "    if subtotal < 0 or weight_kg <= 0:\n"
+            '        raise ValueError("Subtotal must be non-negative and weight_kg must be positive.")\n'
+            "    if subtotal >= 250.0:\n"
+            "        return 0.0\n"
+            "    return round(14.99 + (weight_kg * 2.50), 2)\n"
+        )
+        t4_diff = (
+            _make_unified_diff("sample_shop_app/inventory.py", inventory_src, t4_inventory)
+            + _make_unified_diff("sample_shop_app/pricing.py", pricing_src, t4_pricing)
+        )
+        t4_test = '''"""FAIL_TO_PASS verification tests for batch product registration and express shipping."""
+
+import pytest
+
+from sample_shop_app.inventory import Inventory
+from sample_shop_app.models import Product
+from sample_shop_app.pricing import calculate_express_shipping
+
+
+def test_inventory_register_products_duplicate_guard() -> None:
+    """register_products enforces duplicate SKU protection unless allow_overwrite=True."""
+    inv = Inventory()
+    p1 = Product(sku="BATCH-1", name="Dock", price=120.0, stock=4)
+    p2 = Product(sku="BATCH-2", name="Stand", price=45.0, stock=6)
+    assert inv.register_products([p1, p2]) == 2
+
+    dup = Product(sku="BATCH-1", name="Dock Pro", price=140.0, stock=2)
+    with pytest.raises(ValueError, match="Duplicate SKU"):
+        inv.register_products([dup])
+
+    assert inv.register_products([dup], allow_overwrite=True) == 1
+    assert inv.get_product("BATCH-1").price == 140.0
+
+
+def test_express_shipping_weight_and_free_threshold() -> None:
+    """Express shipping calculates base + weight rate and waives fee at >= $250."""
+    assert calculate_express_shipping(subtotal=100.0, weight_kg=2.0) == 19.99
+    assert calculate_express_shipping(subtotal=250.0, weight_kg=2.0) == 0.0
+    with pytest.raises(ValueError):
+        calculate_express_shipping(subtotal=100.0, weight_kg=0.0)
+'''
+
         return [
             {
                 "task_id": "task-promo-coupon-support",
@@ -633,6 +695,20 @@ def test_cart_update_quantity_and_zero_removal() -> None:
                 "test_rel_path": "sample_shop_app/tests/test_generated_inventory_cart.py",
                 "test_code": t3_test,
                 "reference_patch": t3_diff,
+            },
+            {
+                "task_id": "task-batch-register-and-express-shipping",
+                "title": "Add batch SKU duplicate guard and weight-based express shipping",
+                "problem_statement": (
+                    "Add Inventory.register_products(products, allow_overwrite=False) in "
+                    "sample_shop_app/inventory.py to batch-register products while rejecting duplicate SKUs, "
+                    "and add calculate_express_shipping(subtotal, weight_kg) in sample_shop_app/pricing.py "
+                    "charging 14.99 + 2.50/kg and waiving the fee when subtotal >= 250.0."
+                ),
+                "target_files": ["sample_shop_app/inventory.py", "sample_shop_app/pricing.py"],
+                "test_rel_path": "sample_shop_app/tests/test_generated_batch_shipping.py",
+                "test_code": t4_test,
+                "reference_patch": t4_diff,
             },
         ]
 

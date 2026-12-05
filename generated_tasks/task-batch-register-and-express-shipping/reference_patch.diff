@@ -1,0 +1,34 @@
+diff --git a/sample_shop_app/inventory.py b/sample_shop_app/inventory.py
+--- a/sample_shop_app/inventory.py
++++ b/sample_shop_app/inventory.py
+@@ -46,3 +46,14 @@
+         product = self.get_product(sku)
+         product.stock += quantity
+         return product
++
++
++    def register_products(self, products: list[Product], allow_overwrite: bool = False) -> int:
++        """Batch-register products, raising ValueError on duplicate SKUs unless allow_overwrite=True."""
++        count = 0
++        for product in products:
++            if not allow_overwrite and product.sku in self._products:
++                raise ValueError(f"Duplicate SKU registration rejected: {product.sku}")
++            self._products[product.sku] = product
++            count += 1
++        return count
+diff --git a/sample_shop_app/pricing.py b/sample_shop_app/pricing.py
+--- a/sample_shop_app/pricing.py
++++ b/sample_shop_app/pricing.py
+@@ -51,3 +51,12 @@
+         "shipping": shipping,
+         "total": total,
+     }
++
++
++def calculate_express_shipping(subtotal: float, weight_kg: float) -> float:
++    """Compute weight-tiered express shipping fee, waived above $250 subtotal."""
++    if subtotal < 0 or weight_kg <= 0:
++        raise ValueError("Subtotal must be non-negative and weight_kg must be positive.")
++    if subtotal >= 250.0:
++        return 0.0
++    return round(14.99 + (weight_kg * 2.50), 2)

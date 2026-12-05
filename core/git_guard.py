@@ -1,4 +1,4 @@
-"""Automated git branch/worktree isolation and zero-rollback safety guard."""
+"""Disposable git worktree isolation and 4-check FAIL_TO_PASS verification guard."""
 
 from __future__ import annotations
 
@@ -14,12 +14,12 @@ from typing import Any
 
 
 class GitGuard:
-    """Executes FAIL_TO_PASS verification on isolated task/<id> branches without mutating main."""
+    """Executes 4-check FAIL_TO_PASS verification in /tmp/fb_wt_<id> without mutating main."""
 
-    def __init__(self, repo_root: Path | None = None, base_branch: str = "main") -> None:
-        """Initialize GitGuard bound to ``repo_root`` and protected ``base_branch``."""
+    def __init__(self, repo_root: Path | None = None, base_ref: str = "HEAD") -> None:
+        """Initialize GitGuard bound to ``repo_root`` and base ref ``HEAD``."""
         self.repo_root = (repo_root or Path(__file__).resolve().parent.parent).resolve()
-        self.base_branch = base_branch
+        self.base_ref = base_ref
 
     def _run_git(self, args: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
         """Run a git command and capture output."""
@@ -43,18 +43,23 @@ class GitGuard:
 
     @staticmethod
     def _sanitize_branch_suffix(task_id: str) -> str:
-        """Sanitize task_id for safe git branch naming."""
+        """Sanitize task_id for safe git branch and worktree naming."""
         return re.sub(r"[^a-zA-Z0-9._-]+", "-", task_id).strip("-") or "episode"
 
     def _create_isolated_worktree(self, task_id: str) -> tuple[str, Path]:
-        """Create a fresh isolated git worktree on branch task/<task_id> from base_branch."""
-        branch_name = f"task/{self._sanitize_branch_suffix(task_id)}"
+        """Create a disposable git worktree at /tmp/fb_wt_<task_id> on branch task/<task_id>."""
+        safe_id = self._sanitize_branch_suffix(task_id)
+        branch_name = f"task/{safe_id}"
+        wt_dir = Path(tempfile.gettempdir()) / f"fb_wt_{safe_id}"
+
         self._run_git(["worktree", "prune"])
+        if wt_dir.exists():
+            self._run_git(["worktree", "remove", "--force", str(wt_dir)])
+            shutil.rmtree(wt_dir, ignore_errors=True)
         self._run_git(["branch", "-D", branch_name])
 
-        wt_dir = Path(tempfile.mkdtemp(prefix="forgebench_wt_"))
         proc = self._run_git(
-            ["worktree", "add", "-b", branch_name, str(wt_dir), self.base_branch]
+            ["worktree", "add", "-b", branch_name, str(wt_dir), self.base_ref]
         )
         if proc.returncode != 0:
             shutil.rmtree(wt_dir, ignore_errors=True)
@@ -62,21 +67,20 @@ class GitGuard:
         return branch_name, wt_dir
 
     def rollback_and_cleanup(self, branch_name: str, wt_dir: Path) -> None:
-        """Execute git reset --hard inside worktree, remove worktree, and delete task branch."""
+        """Remove disposable worktree, prune git metadata, and delete task branch (never touching main)."""
         if wt_dir.exists():
-            self._run_git(["reset", "--hard", "HEAD"], cwd=wt_dir)
-            self._run_git(["clean", "-fd"], cwd=wt_dir)
             self._run_git(["worktree", "remove", "--force", str(wt_dir)])
             shutil.rmtree(wt_dir, ignore_errors=True)
         self._run_git(["worktree", "prune"])
         self._run_git(["branch", "-D", branch_name])
 
-    def _run_pytest(self, wt_dir: Path) -> subprocess.CompletedProcess[str]:
-        """Run sample_shop_app/tests using python3 -m pytest inside the isolated worktree."""
+    def _run_pytest(self, wt_dir: Path, targets: list[str] | None = None) -> subprocess.CompletedProcess[str]:
+        """Run pytest via python3 -m pytest inside the isolated worktree."""
         env = os.environ.copy()
         env["PYTHONPATH"] = str(wt_dir)
+        test_args = targets or ["sample_shop_app/tests"]
         return subprocess.run(
-            [sys.executable, "-m", "pytest", "sample_shop_app/tests", "-v"],
+            [sys.executable, "-m", "pytest", *test_args, "-v"],
             cwd=str(wt_dir),
             env=env,
             capture_output=True,
@@ -142,7 +146,7 @@ class GitGuard:
         test_rel_path: str,
         test_code: str,
     ) -> dict[str, Any]:
-        """Verify that generated test_code fails on the unmodified base branch."""
+        """Verify that generated test_code fails on the unmodified base commit."""
         syntax_err = self._validate_python_syntax(test_code, filename=test_rel_path)
         if syntax_err:
             return {
@@ -159,7 +163,7 @@ class GitGuard:
             test_dest.parent.mkdir(parents=True, exist_ok=True)
             test_dest.write_text(test_code, encoding="utf-8")
 
-            proc = self._run_pytest(wt_dir)
+            proc = self._run_pytest(wt_dir, targets=[test_rel_path])
             output = (proc.stdout + "\n" + proc.stderr).strip()
             return {
                 "base_failed": proc.returncode != 0,
@@ -179,11 +183,19 @@ class GitGuard:
         reference_patch: str | None = None,
         file_patches: dict[str, str] | None = None,
     ) -> dict[str, Any]:
-        """Run full FAIL_TO_PASS verification on an isolated branch and clean up."""
+        """Run all 4 deterministic checks in a disposable /tmp/fb_wt_<id> worktree."""
+        checks = {
+            "baseline_before_pass": False,
+            "new_test_base_fail": False,
+            "new_test_patch_pass": False,
+            "baseline_after_pass": False,
+        }
         syntax_err = self._validate_python_syntax(test_code, filename=test_rel_path)
         if syntax_err:
             return {
                 "verified": False,
+                "4_check_verified": False,
+                "checks": checks,
                 "stage": "GEN_TEST",
                 "failure_reason": "SyntaxError",
                 "base_exit_code": 2,
@@ -195,24 +207,51 @@ class GitGuard:
 
         branch_name, wt_dir = self._create_isolated_worktree(task_id)
         try:
+            baseline_tests = sorted(
+                p.relative_to(wt_dir).as_posix()
+                for p in (wt_dir / "sample_shop_app" / "tests").glob("test_*.py")
+            ) or ["sample_shop_app/tests"]
+
+            # Check 1: baseline_before_pass
+            base_before = self._run_pytest(wt_dir, targets=baseline_tests)
+            if base_before.returncode != 0:
+                return {
+                    "verified": False,
+                    "4_check_verified": False,
+                    "checks": checks,
+                    "stage": "BASELINE_BEFORE",
+                    "failure_reason": "BaselineBeforeFailed",
+                    "base_exit_code": base_before.returncode,
+                    "patched_exit_code": None,
+                    "output": (base_before.stdout + "\n" + base_before.stderr).strip(),
+                    "rolled_back": True,
+                    "branch": branch_name,
+                }
+            checks["baseline_before_pass"] = True
+
+            # Check 2: new_test_base_fail
             test_dest = (wt_dir / test_rel_path).resolve()
             test_dest.parent.mkdir(parents=True, exist_ok=True)
             test_dest.write_text(test_code, encoding="utf-8")
 
-            base_proc = self._run_pytest(wt_dir)
+            base_proc = self._run_pytest(wt_dir, targets=[test_rel_path])
             base_output = (base_proc.stdout + "\n" + base_proc.stderr).strip()
             if base_proc.returncode == 0:
                 return {
                     "verified": False,
+                    "4_check_verified": False,
+                    "checks": checks,
                     "stage": "VERIFY_BASE_FAIL",
                     "failure_reason": "TrivialPassOnBase",
                     "base_exit_code": 0,
                     "patched_exit_code": None,
-                    "output": "TrivialPassOnBase: generated test passed on unmodified main.\n" + base_output,
+                    "output": "TrivialPassOnBase: generated test passed on unmodified base.\n" + base_output,
                     "rolled_back": True,
                     "branch": branch_name,
                 }
+            checks["new_test_base_fail"] = True
 
+            # Apply patch & syntax-check
             applied, apply_err = self._apply_patch(
                 wt_dir,
                 reference_patch=reference_patch,
@@ -221,6 +260,8 @@ class GitGuard:
             if not applied:
                 return {
                     "verified": False,
+                    "4_check_verified": False,
+                    "checks": checks,
                     "stage": "GEN_PATCH",
                     "failure_reason": "PatchApplyError",
                     "base_exit_code": base_proc.returncode,
@@ -234,6 +275,8 @@ class GitGuard:
             if wt_syntax_err:
                 return {
                     "verified": False,
+                    "4_check_verified": False,
+                    "checks": checks,
                     "stage": "VERIFY_PATCH_PASS",
                     "failure_reason": "SyntaxError",
                     "base_exit_code": base_proc.returncode,
@@ -243,18 +286,56 @@ class GitGuard:
                     "branch": branch_name,
                 }
 
-            patch_proc = self._run_pytest(wt_dir)
-            patch_output = (patch_proc.stdout + "\n" + patch_proc.stderr).strip()
-            verified = patch_proc.returncode == 0
+            # Check 3: new_test_patch_pass
+            new_patch_proc = self._run_pytest(wt_dir, targets=[test_rel_path])
+            new_patch_out = (new_patch_proc.stdout + "\n" + new_patch_proc.stderr).strip()
+            if new_patch_proc.returncode != 0:
+                return {
+                    "verified": False,
+                    "4_check_verified": False,
+                    "checks": checks,
+                    "stage": "VERIFY_PATCH_PASS",
+                    "failure_reason": "PatchTestsFailed",
+                    "base_exit_code": base_proc.returncode,
+                    "patched_exit_code": new_patch_proc.returncode,
+                    "output": new_patch_out,
+                    "base_output": base_output,
+                    "rolled_back": True,
+                    "branch": branch_name,
+                }
+            checks["new_test_patch_pass"] = True
+
+            # Check 4: baseline_after_pass (zero regression)
+            base_after_targets = [t for t in baseline_tests if t != test_rel_path] or baseline_tests
+            base_after_proc = self._run_pytest(wt_dir, targets=base_after_targets)
+            base_after_out = (base_after_proc.stdout + "\n" + base_after_proc.stderr).strip()
+            if base_after_proc.returncode != 0:
+                return {
+                    "verified": False,
+                    "4_check_verified": False,
+                    "checks": checks,
+                    "stage": "VERIFY_PATCH_PASS",
+                    "failure_reason": "BaselineRegressionFailed",
+                    "base_exit_code": base_proc.returncode,
+                    "patched_exit_code": base_after_proc.returncode,
+                    "output": base_after_out,
+                    "base_output": base_output,
+                    "rolled_back": True,
+                    "branch": branch_name,
+                }
+            checks["baseline_after_pass"] = True
+
             return {
-                "verified": verified,
+                "verified": True,
+                "4_check_verified": True,
+                "checks": checks,
                 "stage": "VERIFY_PATCH_PASS",
-                "failure_reason": None if verified else "PatchTestsFailed",
+                "failure_reason": None,
                 "base_exit_code": base_proc.returncode,
-                "patched_exit_code": patch_proc.returncode,
-                "output": patch_output,
+                "patched_exit_code": 0,
+                "output": new_patch_out,
                 "base_output": base_output,
-                "rolled_back": not verified,
+                "rolled_back": False,
                 "branch": branch_name,
             }
         finally:

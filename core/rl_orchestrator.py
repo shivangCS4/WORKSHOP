@@ -18,6 +18,7 @@ if str(REPO_ROOT) not in sys.path:
 from analytics.metrics_engine import MetricsEngine  # noqa: E402
 from core.git_guard import GitGuard  # noqa: E402
 from core.llm_router import LLMRouter  # noqa: E402
+from core.mutation_tester import MutationTester  # noqa: E402
 from core.vector_memory import SIMILARITY_SPAM_THRESHOLD, VectorMemory  # noqa: E402
 from core.wiki_compiler import compile_wiki  # noqa: E402
 from harness.self_improver import SelfImprover  # noqa: E402
@@ -72,6 +73,7 @@ class RLOrchestrator:
         llm_router: LLMRouter | None = None,
         vector_memory: VectorMemory | None = None,
         git_guard: GitGuard | None = None,
+        mutation_tester: MutationTester | None = None,
         self_improver: SelfImprover | None = None,
         metrics_engine: MetricsEngine | None = None,
     ) -> None:
@@ -84,6 +86,7 @@ class RLOrchestrator:
         self.llm_router = llm_router or LLMRouter(wiki_dir=self.wiki_dir, repo_root=self.repo_root)
         self.vector_memory = vector_memory or VectorMemory()
         self.git_guard = git_guard or GitGuard(repo_root=self.repo_root)
+        self.mutation_tester = mutation_tester or MutationTester(repo_root=self.repo_root)
         self.self_improver = self_improver or SelfImprover(
             ledger_path=self.repo_root / "harness" / "failure_ledger.json"
         )
@@ -293,6 +296,9 @@ class RLOrchestrator:
                 "task_id": task_id,
                 "status": "ROLLED_BACK",
                 "failure_reason": reason,
+                "4_check_verified": bool(verification.get("4_check_verified", False)),
+                "checks": verification.get("checks", {}),
+                "mutant_kill_rate": 0.0,
                 "actions": actions_taken,
                 "reward": reward,
                 "observation": asdict(obs),
@@ -307,7 +313,54 @@ class RLOrchestrator:
             self.metrics_engine.record_rl_step(asdict(self.state), trace)
             return trace
 
-        # 7. COMMIT_TASK (verified FAIL_TO_PASS + novel)
+        # 6b. AST Mutation Testing Gate (>= 0.50 mutant kill rate)
+        target_files = [str(f) for f in proposal.get("target_files", [])]
+        mutation_result = self.mutation_tester.verify_patch_mutations(
+            target_files=target_files,
+            reference_patch=reference_patch,
+            test_rel_path=test_rel_path,
+            test_code=test_code,
+            min_kill_rate=0.50,
+        )
+        if not mutation_result["passed"]:
+            actions_taken.append(Action.ROLLBACK.value)
+            reward = -1.0
+            reason = "WeakTestMutantSurvived"
+            self.self_improver.record_failure(
+                task_id=task_id,
+                stage="MUTATION_TEST",
+                output=(
+                    f"Weak test rejected: mutant_kill_rate={mutation_result['mutant_kill_rate']} "
+                    f"(< 0.50), killed={mutation_result['killed_mutants']}/{mutation_result['total_mutants']}"
+                ),
+                reason=reason,
+            )
+            self.metrics_engine.record_outcome("TN")
+            self._update_pacing_on_rollback()
+            trace = {
+                "timestamp": episode_ts,
+                "task_id": task_id,
+                "status": "ROLLED_BACK",
+                "failure_reason": reason,
+                "4_check_verified": bool(verification.get("4_check_verified", True)),
+                "checks": verification.get("checks", {}),
+                "mutant_kill_rate": mutation_result["mutant_kill_rate"],
+                "mutation_details": mutation_result,
+                "actions": actions_taken,
+                "reward": reward,
+                "observation": asdict(obs),
+                "state": asdict(self.state),
+                "features": features,
+                "classification": classification,
+                "explanation": self.llm_router.explain(
+                    f"Task {task_id} weak tests ke karan reject hua (kill_rate={mutation_result['mutant_kill_rate']}).",
+                    style_mode="founder_hinglish",
+                ),
+            }
+            self.metrics_engine.record_rl_step(asdict(self.state), trace)
+            return trace
+
+        # 7. COMMIT_TASK (verified 4-check FAIL_TO_PASS + mutation kill rate + novel)
         actions_taken.append(Action.COMMIT_TASK.value)
         reward = 1.0
         self.vector_memory.upsert_task(
@@ -325,6 +378,8 @@ class RLOrchestrator:
                 "task_id": task_id,
                 "title": proposal.get("title", ""),
                 **classification,
+                "4_check_verified": bool(verification.get("4_check_verified", True)),
+                "mutant_kill_rate": mutation_result["mutant_kill_rate"],
                 "features": features,
             },
         )
@@ -335,6 +390,10 @@ class RLOrchestrator:
             "task_id": task_id,
             "title": proposal.get("title", ""),
             "status": "COMMITTED",
+            "4_check_verified": bool(verification.get("4_check_verified", True)),
+            "checks": verification.get("checks", {}),
+            "mutant_kill_rate": mutation_result["mutant_kill_rate"],
+            "mutation_details": mutation_result,
             "actions": actions_taken,
             "reward": reward,
             "observation": asdict(obs),
@@ -345,7 +404,7 @@ class RLOrchestrator:
             "llm_backend": self.llm_router.last_backend,
             "qdrant_backend": self.vector_memory.backend,
             "explanation": self.llm_router.explain(
-                f"Task {task_id} verified FAIL_TO_PASS ({classification['category']}/{classification['difficulty']}).",
+                f"Task {task_id} verified 4-check FAIL_TO_PASS + kill_rate={mutation_result['mutant_kill_rate']} ({classification['category']}/{classification['difficulty']}).",
                 style_mode="founder_hinglish",
             ),
         }
@@ -381,9 +440,10 @@ def main() -> int:
         obs = res["observation"]
         print(
             f"[Episode {idx}] task={res['task_id']} status={res['status']} "
-            f"reward={res['reward']} base_exit={obs['base_exit_code']} "
-            f"patched_exit={obs['patched_exit_code']} pacing={res['state']['pacing_mode']} "
-            f"qdrant={orchestrator.vector_memory.backend}"
+            f"reward={res['reward']} 4_check={res.get('4_check_verified', False)} "
+            f"kill_rate={res.get('mutant_kill_rate', 0.0)} "
+            f"base_exit={obs['base_exit_code']} patched_exit={obs['patched_exit_code']} "
+            f"pacing={res['state']['pacing_mode']} qdrant={orchestrator.vector_memory.backend}"
         )
     print(f"Total Qdrant vectors in '{orchestrator.vector_memory.collection_name}': {orchestrator.vector_memory.count_tasks()}")
     print(f"Main protected path clean: {orchestrator.git_guard.is_clean()}")

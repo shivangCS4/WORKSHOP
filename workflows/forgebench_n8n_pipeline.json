@@ -1,0 +1,112 @@
+{
+  "name": "FORGEBENCH Autonomous Task Generation & Verification Pipeline",
+  "active": false,
+  "nodes": [
+    {
+      "id": "trigger-webhook",
+      "name": "FORGEBENCH Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [180, 300],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "forgebench-run",
+        "responseMode": "lastNode"
+      }
+    },
+    {
+      "id": "fetch-wiki",
+      "name": "Fetch Compiled AST Wiki",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [420, 300],
+      "parameters": {
+        "method": "GET",
+        "url": "http://localhost:8000/api/wiki"
+      }
+    },
+    {
+      "id": "run-rl-episode",
+      "name": "Run RL FAIL_TO_PASS + Mutation Episode",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [680, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:8000/api/webhooks/n8n",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"action\": \"generate\"}"
+      }
+    },
+    {
+      "id": "check-verified",
+      "name": "Check 4-Check & Mutant Kill Rate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [940, 300],
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.episode['4_check_verified'] }}",
+              "value2": true
+            }
+          ],
+          "number": [
+            {
+              "value1": "={{ $json.episode.mutant_kill_rate }}",
+              "operation": "largerEqual",
+              "value2": 0.5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fetch-telemetry",
+      "name": "Collect Verified Telemetry",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1220, 200],
+      "parameters": {
+        "method": "GET",
+        "url": "http://localhost:8000/api/telemetry"
+      }
+    },
+    {
+      "id": "flare-fallback",
+      "name": "Harvest Flare Regression Crash",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1220, 420],
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:8000/api/flare/harvest",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"verify\": true}"
+      }
+    }
+  ],
+  "connections": {
+    "FORGEBENCH Webhook Trigger": {
+      "main": [[{"node": "Fetch Compiled AST Wiki", "type": "main", "index": 0}]]
+    },
+    "Fetch Compiled AST Wiki": {
+      "main": [[{"node": "Run RL FAIL_TO_PASS + Mutation Episode", "type": "main", "index": 0}]]
+    },
+    "Run RL FAIL_TO_PASS + Mutation Episode": {
+      "main": [[{"node": "Check 4-Check & Mutant Kill Rate", "type": "main", "index": 0}]]
+    },
+    "Check 4-Check & Mutant Kill Rate": {
+      "main": [
+        [{"node": "Collect Verified Telemetry", "type": "main", "index": 0}],
+        [{"node": "Harvest Flare Regression Crash", "type": "main", "index": 0}]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,0 +1,44 @@
+diff --git a/sample_shop_app/inventory.py b/sample_shop_app/inventory.py
+--- a/sample_shop_app/inventory.py
++++ b/sample_shop_app/inventory.py
+@@ -46,3 +46,13 @@
+         product = self.get_product(sku)
+         product.stock += quantity
+         return product
++
++
++    def get_low_stock_products(self, threshold: int = 3) -> list[Product]:
++        """Return products whose stock is at or below ``threshold``, sorted by SKU."""
++        if threshold < 0:
++            raise ValueError("Low-stock threshold cannot be negative.")
++        return sorted(
++            (p for p in self._products.values() if p.stock <= threshold),
++            key=lambda p: p.sku,
++        )
+diff --git a/sample_shop_app/cart.py b/sample_shop_app/cart.py
+--- a/sample_shop_app/cart.py
++++ b/sample_shop_app/cart.py
+@@ -46,6 +46,23 @@
+         else:
+             item.quantity -= quantity
+ 
++    def update_quantity(self, sku: str, quantity: int) -> CartItem | None:
++        """Set cart line quantity for ``sku``, removing the item when quantity is 0."""
++        if sku not in self._items:
++            raise KeyError(f"Item {sku} is not in the cart.")
++        if quantity < 0:
++            raise ValueError("Quantity cannot be negative.")
++        if quantity == 0:
++            del self._items[sku]
++            return None
++        product = self.inventory.get_product(sku)
++        if not self.inventory.check_stock(sku, quantity):
++            raise ValueError(
++                f"Insufficient stock for {sku}: requested {quantity}, available {product.stock}."
++            )
++        self._items[sku].quantity = quantity
++        return self._items[sku]
++
+     def get_items(self) -> list[CartItem]:
+         """Return a snapshot list of current items in the cart."""
+         return list(self._items.values())
