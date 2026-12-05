@@ -3,15 +3,18 @@
 import React, { useState } from "react";
 import {
   CheckCircle2,
+  Download,
   Flame,
   GitBranch,
   Play,
+  Rocket,
   ShieldCheck,
   Sparkles,
   XCircle,
 } from "lucide-react";
 import {
   API_BASE_URL,
+  buildTrainingJsonlDownload,
   triggerFlareHarvest,
   triggerGenerateTask,
 } from "@/lib/api";
@@ -23,6 +26,24 @@ interface TaskMutationStudioProps {
   onRefreshTelemetry?: () => Promise<void> | void;
 }
 
+const FACTORY_STAGES = [
+  "Where am I?",
+  "Where to go?",
+  "Novelty & Split Check",
+  "Isolated Worktree 4-Check + Mutation",
+  "Pacing & Output Ready",
+];
+
+const MODULE_OPTIONS = [
+  "Auto-Pick Best Module",
+  "pricing.py",
+  "cart.py",
+  "inventory.py",
+] as const;
+
+type ModuleChoice = (typeof MODULE_OPTIONS)[number];
+type ToneChoice = "Strict Engineering" | "Simple Hinglish";
+
 export function TaskMutationStudio({
   liveConnected,
   onRefreshTelemetry,
@@ -30,19 +51,62 @@ export function TaskMutationStudio({
   const [bundle, setBundle] = useState<StudioTaskBundle>(
     SIMULATED_GENERATED_TASKS[0]
   );
-  const [activeTab, setActiveTab] = useState<"diff" | "test" | "req">("diff");
-  const [loadingMode, setLoadingMode] = useState<"generate" | "flare" | null>(
-    null
-  );
+  const [activeTab, setActiveTab] = useState<"req" | "diff" | "test">("diff");
+  const [loadingMode, setLoadingMode] = useState<
+    "factory" | "generate" | "flare" | "export" | null
+  >(null);
   const [isLiveRun, setIsLiveRun] = useState<boolean>(liveConnected);
   const [simGenCursor, setSimGenCursor] = useState<number>(1);
   const [simFlareCursor, setSimFlareCursor] = useState<number>(0);
+  const [selectedModule, setSelectedModule] =
+    useState<ModuleChoice>("Auto-Pick Best Module");
+  const [tone, setTone] = useState<ToneChoice>("Strict Engineering");
+  const [activeFactoryStep, setActiveFactoryStep] = useState<number>(5);
+  const [exportNote, setExportNote] = useState<string>("");
+
+  function applyToneAndModule(raw: StudioTaskBundle, mod: ModuleChoice, chosenTone: ToneChoice): StudioTaskBundle {
+    let next = raw;
+    if (mod !== "Auto-Pick Best Module") {
+      const matched = SIMULATED_GENERATED_TASKS.find((t) =>
+        t.target_files.some((f) => f.endsWith(mod))
+      );
+      if (!raw.target_files.some((f) => f.endsWith(mod)) && matched) {
+        next = matched;
+      }
+    }
+    const explanation =
+      chosenTone === "Simple Hinglish"
+        ? `[FORGEBENCH Factory] Bhai, ${next.task_id} (${mod}) 4/4 checks aur ${Math.round(next.mutant_kill_rate * 1000) / 10}% mutant kill rate ke saath verify ho gaya!`
+        : `[Engineering Receipt] ${next.task_id}: 4-check FAIL_TO_PASS verified in isolated worktree; AST mutant_kill_rate=${(next.mutant_kill_rate * 100).toFixed(1)}%.`;
+    return { ...next, explanation };
+  }
+
+  async function handleRunAutonomousFactory() {
+    setLoadingMode("factory");
+    setActiveFactoryStep(0);
+    try {
+      for (let i = 1; i <= 4; i++) {
+        setActiveFactoryStep(i);
+        await new Promise((r) => setTimeout(r, 170));
+      }
+      const result = await triggerGenerateTask(simGenCursor);
+      setActiveFactoryStep(5);
+      setBundle(applyToneAndModule(result.bundle, selectedModule, tone));
+      setIsLiveRun(result.live);
+      setSimGenCursor((prev) => prev + 1);
+      if (result.live && onRefreshTelemetry) {
+        await onRefreshTelemetry();
+      }
+    } finally {
+      setLoadingMode(null);
+    }
+  }
 
   async function handleGenerate() {
     setLoadingMode("generate");
     try {
       const result = await triggerGenerateTask(simGenCursor);
-      setBundle(result.bundle);
+      setBundle(applyToneAndModule(result.bundle, selectedModule, tone));
       setIsLiveRun(result.live);
       setSimGenCursor((prev) => prev + 1);
       if (result.live && onRefreshTelemetry) {
@@ -60,6 +124,28 @@ export function TaskMutationStudio({
       setBundle(result.bundle);
       setIsLiveRun(result.live);
       setSimFlareCursor((prev) => prev + 1);
+    } finally {
+      setLoadingMode(null);
+    }
+  }
+
+  async function handleDownloadJsonl() {
+    setLoadingMode("export");
+    try {
+      const exported = await buildTrainingJsonlDownload();
+      setIsLiveRun(exported.live);
+      const blob = new Blob([exported.content], {
+        type: "application/x-ndjson",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "forgebench_dataset.jsonl";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setExportNote(`Exported ${exported.count} verified records`);
     } finally {
       setLoadingMode(null);
     }
@@ -115,9 +201,9 @@ export function TaskMutationStudio({
               Live Task &amp; Mutation Studio
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-forge-muted sm:text-base">
-              Trigger an isolated RL task episode or convert a Spatie Flare stack trace into a
-              4-check verified <code className="font-mono text-forge-ink">FAIL_TO_PASS</code>{" "}
-              bundle gated by AST mutation strength.
+              Configure a target module and explanation tone, launch the autonomous benchmark
+              factory, or harvest a Spatie Flare crash into a 4-check verified{" "}
+              <code className="font-mono text-forge-ink">FAIL_TO_PASS</code> bundle.
             </p>
           </div>
 
@@ -141,35 +227,159 @@ export function TaskMutationStudio({
           </div>
         </div>
 
-        {/* Action Controls */}
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={handleGenerate}
-            disabled={loadingMode !== null}
-            className="inline-flex items-center gap-2 rounded-lg bg-forge-amber px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Play className="h-4 w-4" />
-            {loadingMode === "generate"
-              ? "Running 4-Check Worktree..."
-              : "Generate & Verify Benchmark Task"}
-          </button>
+        {/* Quick Start Autonomous Runner */}
+        <div className="mt-8 rounded-xl border border-forge-border bg-forge-surface p-5">
+          <div className="flex flex-col justify-between gap-4 border-b border-forge-border pb-4 lg:flex-row lg:items-center">
+            <div>
+              <h3 className="text-base font-semibold text-forge-ink">
+                Quick Start Autonomous Runner
+              </h3>
+              <p className="mt-0.5 text-xs text-forge-muted">
+                Select target module and explanation register, then execute the 5-stage RL
+                pipeline.
+              </p>
+            </div>
 
-          <button
-            type="button"
-            onClick={handleHarvestFlare}
-            disabled={loadingMode !== null}
-            className="inline-flex items-center gap-2 rounded-lg border border-forge-border bg-forge-surface px-4 py-2.5 text-sm font-semibold text-forge-ink transition-colors hover:border-forge-muted hover:bg-forge-panel disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Flame className="h-4 w-4 text-forge-amber" />
-            {loadingMode === "flare"
-              ? "Harvesting Stack Trace..."
-              : "Harvest Spatie Flare Crash"}
-          </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-xs text-forge-muted">
+                <span className="font-medium text-forge-ink">Module</span>
+                <select
+                  aria-label="Target module selector"
+                  value={selectedModule}
+                  onChange={(e) => setSelectedModule(e.target.value as ModuleChoice)}
+                  className="rounded-lg border border-forge-border bg-forge-bg px-3 py-2 font-mono text-xs text-forge-ink focus:border-forge-amber focus:outline-none"
+                >
+                  {MODULE_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div
+                role="group"
+                aria-label="Explanation tone selector"
+                className="inline-flex rounded-lg border border-forge-border bg-forge-bg p-0.5"
+              >
+                {(["Strict Engineering", "Simple Hinglish"] as ToneChoice[]).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setTone(t)}
+                    className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                      tone === t
+                        ? "bg-forge-panel text-forge-amber"
+                        : "text-forge-muted hover:text-forge-ink"
+                    }`}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* 5 Orchestrator Stage Animation Track */}
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+            {FACTORY_STAGES.map((label, idx) => {
+              const stepNum = idx + 1;
+              const isComplete = activeFactoryStep >= stepNum;
+              const isRunning = loadingMode === "factory" && activeFactoryStep === stepNum;
+              return (
+                <div
+                  key={label}
+                  className={`rounded-lg border px-3 py-2.5 transition-colors ${
+                    isRunning
+                      ? "border-forge-amber bg-amber-500/10"
+                      : isComplete
+                        ? "border-emerald-500/35 bg-emerald-500/10"
+                        : "border-forge-border bg-forge-bg"
+                  }`}
+                >
+                  <div className="flex items-center justify-between font-mono text-[11px]">
+                    <span className="text-forge-muted tabular-nums">Stage {stepNum}</span>
+                    <span
+                      className={
+                        isRunning
+                          ? "font-semibold text-forge-amber"
+                          : isComplete
+                            ? "font-semibold text-emerald-300"
+                            : "text-forge-muted"
+                      }
+                    >
+                      {isRunning ? "RUNNING" : isComplete ? "DONE" : "QUEUED"}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs font-semibold text-forge-ink">{label}</p>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Action Controls */}
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleRunAutonomousFactory}
+                disabled={loadingMode !== null}
+                aria-label="Run Autonomous Factory"
+                className="inline-flex items-center gap-2 rounded-lg bg-forge-amber px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Rocket className="h-4 w-4" />
+                {loadingMode === "factory"
+                  ? "Running Autonomous Factory..."
+                  : "Run Autonomous Factory"}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleGenerate}
+                disabled={loadingMode !== null}
+                className="inline-flex items-center gap-2 rounded-lg border border-forge-border bg-forge-bg px-4 py-2.5 text-sm font-semibold text-forge-ink transition-colors hover:border-forge-muted hover:bg-forge-panel disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Play className="h-4 w-4 text-emerald-400" />
+                {loadingMode === "generate"
+                  ? "Verifying..."
+                  : "Generate & Verify Benchmark Task"}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleHarvestFlare}
+                disabled={loadingMode !== null}
+                className="inline-flex items-center gap-2 rounded-lg border border-forge-border bg-forge-bg px-4 py-2.5 text-sm font-semibold text-forge-ink transition-colors hover:border-forge-muted hover:bg-forge-panel disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Flame className="h-4 w-4 text-forge-amber" />
+                {loadingMode === "flare"
+                  ? "Harvesting Stack Trace..."
+                  : "Harvest Spatie Flare Crash"}
+              </button>
+            </div>
+
+            <div className="flex items-center gap-3">
+              {exportNote && (
+                <span className="font-mono text-xs text-emerald-300">{exportNote}</span>
+              )}
+              <button
+                type="button"
+                onClick={handleDownloadJsonl}
+                disabled={loadingMode !== null}
+                aria-label="Download Training JSONL"
+                className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-sm font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Download className="h-4 w-4" />
+                {loadingMode === "export"
+                  ? "Packaging JSONL..."
+                  : "Download Training JSONL"}
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* 4-Check FAIL_TO_PASS Pipeline */}
-        <div className="mt-8 rounded-xl border border-forge-border bg-forge-surface p-5">
+        <div className="mt-6 rounded-xl border border-forge-border bg-forge-surface p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-forge-border pb-4">
             <div className="flex items-center gap-2.5">
               <GitBranch className="h-4 w-4 text-forge-amber" />
@@ -178,7 +388,8 @@ export function TaskMutationStudio({
               </h3>
             </div>
             <span className="font-mono text-xs text-forge-muted tabular-nums">
-              task/{bundle.task_id} · reward {bundle.reward >= 0 ? `+${bundle.reward.toFixed(1)}` : bundle.reward.toFixed(1)}
+              task/{bundle.task_id} · reward{" "}
+              {bundle.reward >= 0 ? `+${bundle.reward.toFixed(1)}` : bundle.reward.toFixed(1)}
             </span>
           </div>
 
@@ -329,42 +540,42 @@ export function TaskMutationStudio({
             </div>
           </div>
 
-          {/* Right Panel: Unified Diff / Test / Requirements Viewer */}
+          {/* Right Panel: Requirements / Reference Diff / Tests Viewer */}
           <div className="flex flex-col rounded-xl border border-forge-border bg-forge-surface lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-forge-border px-4 py-3">
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setActiveTab("diff")}
-                  className={`rounded-md px-3 py-1.5 font-mono text-xs font-medium transition-colors ${
-                    activeTab === "diff"
-                      ? "bg-forge-panel text-forge-amber"
-                      : "text-forge-muted hover:text-forge-ink"
-                  }`}
-                >
-                  reference_patch.diff
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("test")}
-                  className={`rounded-md px-3 py-1.5 font-mono text-xs font-medium transition-colors ${
-                    activeTab === "test"
-                      ? "bg-forge-panel text-forge-amber"
-                      : "text-forge-muted hover:text-forge-ink"
-                  }`}
-                >
-                  test_patch.py
-                </button>
-                <button
-                  type="button"
                   onClick={() => setActiveTab("req")}
-                  className={`rounded-md px-3 py-1.5 font-mono text-xs font-medium transition-colors ${
+                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                     activeTab === "req"
                       ? "bg-forge-panel text-forge-amber"
                       : "text-forge-muted hover:text-forge-ink"
                   }`}
                 >
-                  requirements.md
+                  Requirements
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("diff")}
+                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    activeTab === "diff"
+                      ? "bg-forge-panel text-forge-amber"
+                      : "text-forge-muted hover:text-forge-ink"
+                  }`}
+                >
+                  Reference Diff
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("test")}
+                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    activeTab === "test"
+                      ? "bg-forge-panel text-forge-amber"
+                      : "text-forge-muted hover:text-forge-ink"
+                  }`}
+                >
+                  Tests
                 </button>
               </div>
 

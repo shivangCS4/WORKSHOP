@@ -1,8 +1,15 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Blocks, Cpu, Network, Server } from "lucide-react";
-import type { CodeGraphPayload, GraphNode, SkillsInventory } from "@/lib/types";
+import { Blocks, CheckCircle2, Cpu, Network, Server, ShieldCheck } from "lucide-react";
+import { fetchImpeccableAudit } from "@/lib/api";
+import { FALLBACK_IMPECCABLE_AUDIT } from "@/lib/fallbackData";
+import type {
+  CodeGraphPayload,
+  GraphNode,
+  ImpeccableAuditPayload,
+  SkillsInventory,
+} from "@/lib/types";
 
 interface KnowledgeGraphAndSkillsProps {
   graph: CodeGraphPayload;
@@ -26,6 +33,22 @@ export function KnowledgeGraphAndSkills({
   const [selectedNodeId, setSelectedNodeId] = useState<string>(
     "sample_shop_app.cart"
   );
+  const [audit, setAudit] = useState<ImpeccableAuditPayload>(
+    FALLBACK_IMPECCABLE_AUDIT
+  );
+  const [auditing, setAuditing] = useState(false);
+  const [auditLive, setAuditLive] = useState<boolean | null>(null);
+
+  async function handleImpeccableAudit() {
+    setAuditing(true);
+    try {
+      const res = await fetchImpeccableAudit();
+      setAudit(res.data);
+      setAuditLive(res.live);
+    } finally {
+      setAuditing(false);
+    }
+  }
 
   const visibleNodes = useMemo(() => {
     if (filterType === "all") return graph.nodes;
@@ -312,6 +335,56 @@ export function KnowledgeGraphAndSkills({
                   </div>
                 ))}
               </div>
+            </div>
+
+            {/* Impeccable UI Craft Audit Panel */}
+            <div className="rounded-xl border border-forge-border bg-forge-surface p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-forge-border pb-3">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                  <h3 className="text-sm font-semibold text-forge-ink">
+                    Impeccable UI Craft Audit
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleImpeccableAudit}
+                  disabled={auditing}
+                  aria-label="Run Impeccable UI Audit"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-forge-amber px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {auditing ? "Auditing..." : "Run Impeccable UI Audit"}
+                </button>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between rounded-lg border border-forge-border bg-forge-bg px-3.5 py-2.5">
+                <div>
+                  <p className="font-mono text-[11px] text-forge-muted">
+                    {audit.skill_source}
+                  </p>
+                  <p className="mt-0.5 text-xs text-forge-ink">
+                    {audit.files_scanned} source files scanned
+                    {auditLive !== null
+                      ? ` · ${auditLive ? "Live API" : "Simulation"}`
+                      : ""}
+                  </p>
+                </div>
+                <span className="font-mono text-lg font-bold text-emerald-300 tabular-nums">
+                  {audit.craft_score}/100
+                </span>
+              </div>
+
+              <ul className="mt-3 space-y-1.5">
+                {audit.passed_checks.map((chk, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2 text-xs leading-relaxed text-forge-muted"
+                  >
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                    <span>{chk}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>

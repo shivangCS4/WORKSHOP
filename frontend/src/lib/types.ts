@@ -160,6 +160,15 @@ export interface SkillsInventory {
   superpowers_v7?: SuperpowersV7Inventory;
 }
 
+export interface ImpeccableAuditPayload {
+  skill_source: string;
+  skill_loaded: boolean;
+  files_scanned: number;
+  craft_score: number;
+  passed_checks: string[];
+  recommendations: string[];
+}
+
 export interface TelemetryPayload {
   rl_state: {
     commit_hash: string;

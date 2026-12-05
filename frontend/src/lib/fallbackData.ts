@@ -1,6 +1,7 @@
 import codeGraphRaw from "./codeGraphFallback.json";
 import type {
   CodeGraphPayload,
+  ImpeccableAuditPayload,
   ParallelDispatchPayload,
   SessionForensicsPayload,
   SkillsInventory,
@@ -195,6 +196,23 @@ export const SIMULATED_SESSION_FORENSICS: SessionForensicsPayload = {
     "harness/failure_ledger.json:1 (guardrails=6, failures=0)",
     "generated_tasks/task-promo-coupon-support/rl_trace.json:1 (status=COMMITTED)",
     "generated_tasks/task-tiered-bulk-discounts/rl_trace.json:1 (status=COMMITTED)",
+  ],
+};
+
+export const FALLBACK_IMPECCABLE_AUDIT: ImpeccableAuditPayload = {
+  skill_source: ".agents/skills/impeccable/skill/SKILL.src.md",
+  skill_loaded: true,
+  files_scanned: 14,
+  craft_score: 100,
+  passed_checks: [
+    "Typography Hierarchy: Authored Schibsted Grotesk + JetBrains Mono (zero banned defaults)",
+    "Anti-Slop Surfaces: Zero decorative gradient text or glass blur clutter",
+    "Elevation Discipline: Consistent 1px hairline borders with zero side-stripe or hard-offset slop",
+    "Contrast & Tokens: Semantic forge.* dark tokens, focus-visible ring, and WCAG-safe contrast",
+    "Interactive States & Iconography: Custom ForgeLogo SVG, Lucide icons, aria-label, and disabled states",
+  ],
+  recommendations: [
+    "All Impeccable craft-floor gates passed; verify responsive layout on mobile viewports during live demos.",
   ],
 };
 

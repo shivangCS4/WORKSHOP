@@ -1,5 +1,6 @@
 import {
   FALLBACK_CODE_GRAPH,
+  FALLBACK_IMPECCABLE_AUDIT,
   FALLBACK_SKILLS,
   FALLBACK_TELEMETRY,
   SIMULATED_FLARE_TASKS,
@@ -9,6 +10,7 @@ import {
 } from "./fallbackData";
 import type {
   CodeGraphPayload,
+  ImpeccableAuditPayload,
   ParallelDispatchPayload,
   SessionForensicsPayload,
   SkillsInventory,
@@ -212,5 +214,62 @@ export async function fetchSessionForensics(): Promise<{
     return { live: true, data };
   } catch {
     return { live: false, data: SIMULATED_SESSION_FORENSICS };
+  }
+}
+
+export async function fetchImpeccableAudit(): Promise<{
+  live: boolean;
+  data: ImpeccableAuditPayload;
+}> {
+  try {
+    const data = await fetchJsonWithTimeout<ImpeccableAuditPayload>(
+      "/api/impeccable/audit"
+    );
+    return { live: true, data };
+  } catch {
+    return { live: false, data: FALLBACK_IMPECCABLE_AUDIT };
+  }
+}
+
+export async function buildTrainingJsonlDownload(): Promise<{
+  live: boolean;
+  content: string;
+  count: number;
+}> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/export/jsonl`, {
+        signal: controller.signal,
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const content = await res.text();
+      const count = content.trim().split("\n").filter(Boolean).length;
+      return { live: true, content, count };
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch {
+    const records = SIMULATED_GENERATED_TASKS.map((t, idx) =>
+      JSON.stringify({
+        split: idx === 0 ? "train" : "val",
+        task_id: t.task_id,
+        prompt: t.requirements,
+        reference_patch: t.reference_patch,
+        test_patch: t.test_patch,
+        reward: t.reward,
+        metadata: {
+          "4_check_verified": t.four_check_verified,
+          mutant_kill_rate: t.mutant_kill_rate,
+          classification: t.classification,
+        },
+      })
+    );
+    return {
+      live: false,
+      content: records.join("\n") + "\n",
+      count: records.length,
+    };
   }
 }

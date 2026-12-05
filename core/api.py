@@ -10,6 +10,7 @@ from typing import Any
 
 from fastapi import Body, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -17,7 +18,11 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from analytics.metrics_engine import MetricsEngine  # noqa: E402
-from core.chat_orchestrator import ChatOrchestrator  # noqa: E402
+from core.chat_orchestrator import (  # noqa: E402
+    ChatOrchestrator,
+    build_export_jsonl_records,
+    run_impeccable_audit,
+)
 from core.flare_harvester import FlareHarvester  # noqa: E402
 from core.git_guard import GitGuard  # noqa: E402
 from core.knowledge_graph import build_knowledge_graph  # noqa: E402
@@ -269,4 +274,24 @@ def post_chat(req: ChatRequest) -> dict[str, Any]:
     return ChatOrchestrator(repo_root=REPO_ROOT).handle_chat(
         message=req.message,
         history=req.history,
+    )
+
+
+@app.get("/api/impeccable/audit")
+def impeccable_audit() -> dict[str, Any]:
+    """Run Impeccable SKILL.src.md UI craft audit across frontend/src/."""
+    return run_impeccable_audit(repo_root=REPO_ROOT)
+
+
+@app.get("/api/export/jsonl")
+def export_jsonl() -> Response:
+    """Export verified generated_tasks/* bundles as a train/val/test .jsonl dataset."""
+    records = build_export_jsonl_records(repo_root=REPO_ROOT)
+    jsonl_body = "\n".join(json.dumps(rec) for rec in records) + ("\n" if records else "")
+    return Response(
+        content=jsonl_body,
+        media_type="application/x-ndjson",
+        headers={
+            "Content-Disposition": 'attachment; filename="forgebench_dataset.jsonl"'
+        },
     )

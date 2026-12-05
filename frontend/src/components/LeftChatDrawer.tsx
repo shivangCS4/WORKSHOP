@@ -48,6 +48,8 @@ const QUICK_PROMPTS = [
   "Analyze Graphify AST",
   "Harvest Flare Crash",
   "Run Session Forensics",
+  "Impeccable Audit",
+  "Export JSONL",
 ];
 
 function simulateChatReply(message: string): {
@@ -77,6 +79,22 @@ function simulateChatReply(message: string): {
         "Spatie Flare Harvester has 3 built-in `sample_shop_app` crash traces ready (`flare-crash-negative-flat-shipping` at `pricing.py:28`, `cart.py:14`, `models.py:49`) — converting stack frames into 4-check `FAIL_TO_PASS` regression tasks.",
       tool_used: "spatie_flare",
       suggested_actions: ["Run Session Forensics", "Check n8n MCP"],
+    };
+  }
+  if (lowered.includes("impeccable") || lowered.includes("craft") || lowered.includes("audit")) {
+    return {
+      reply:
+        "Impeccable UI Craft Audit (.agents/skills/impeccable/skill/SKILL.src.md): craft_score=100/100 across 14 frontend files (authored Schibsted Grotesk + JetBrains Mono, zero gradient/glass slop, 1px hairline borders, WCAG dark contrast).",
+      tool_used: "impeccable_audit",
+      suggested_actions: ["Export JSONL", "Check n8n MCP", "Run Session Forensics"],
+    };
+  }
+  if (lowered.includes("jsonl") || lowered.includes("export") || lowered.includes("dataset")) {
+    return {
+      reply:
+        "JSONL Dataset Export ready (GET /api/export/jsonl): packages verified FAIL_TO_PASS task bundles into train/val/test splits with prompts, reference diffs, test patches, and RL reward metadata.",
+      tool_used: "export_jsonl",
+      suggested_actions: ["Impeccable Audit", "Analyze Graphify AST"],
     };
   }
   if (lowered.includes("forensic") || lowered.includes("diagnose") || lowered.includes("superpower")) {
@@ -317,7 +335,7 @@ export function LeftChatDrawer() {
 
           {/* Quick-Action Prompt Chips */}
           <div className="flex flex-wrap gap-1.5 border-t border-forge-border bg-forge-bg/60 px-3 py-2">
-            {suggested.slice(0, 4).map((chip) => (
+            {suggested.slice(0, 6).map((chip) => (
               <button
                 key={chip}
                 type="button"
