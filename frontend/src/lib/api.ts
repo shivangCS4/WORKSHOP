@@ -7,8 +7,10 @@ import {
   SIMULATED_GENERATED_TASKS,
   SIMULATED_PARALLEL_DISPATCH,
   SIMULATED_SESSION_FORENSICS,
+  SIMULATED_VERIFY_EXTERNAL_REPORTS,
 } from "./fallbackData";
 import type {
+  BackendHealthStatus,
   CodeGraphPayload,
   ImpeccableAuditPayload,
   ParallelDispatchPayload,
@@ -16,6 +18,8 @@ import type {
   SkillsInventory,
   StudioTaskBundle,
   TelemetryPayload,
+  VerificationComponentReport,
+  VerifyExternalRequestPayload,
 } from "./types";
 
 export const API_BASE_URL =
@@ -28,12 +32,16 @@ export function shouldAttemptLiveApi(): boolean {
   return host === "localhost" || host === "127.0.0.1";
 }
 
-async function fetchJsonWithTimeout<T>(path: string, init?: RequestInit): Promise<T> {
+async function fetchJsonWithTimeout<T>(
+  path: string,
+  init?: RequestInit,
+  timeoutMs = 3500
+): Promise<T> {
   if (!shouldAttemptLiveApi()) {
     throw new Error("Offline simulation mode");
   }
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 3500);
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
@@ -44,11 +52,77 @@ async function fetchJsonWithTimeout<T>(path: string, init?: RequestInit): Promis
       },
     });
     if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
+      let detail = `HTTP ${res.status}`;
+      try {
+        const body = (await res.json()) as { detail?: unknown };
+        if (body?.detail) detail = String(body.detail);
+      } catch {
+        // Ignore non-JSON error bodies
+      }
+      const err = new Error(detail) as Error & { status?: number };
+      err.status = res.status;
+      throw err;
     }
     return (await res.json()) as T;
   } finally {
     clearTimeout(timeoutId);
+  }
+}
+
+export async function checkBackendHealth(): Promise<BackendHealthStatus> {
+  try {
+    const res = await fetchJsonWithTimeout<{
+      status?: string;
+      version?: string;
+      modules?: { repo_ingestor?: boolean; verification_guard?: boolean };
+    }>("/health", undefined, 5000);
+    return {
+      live: res.status === "ok",
+      version: res.version,
+      modules: res.modules,
+    };
+  } catch {
+    return { live: false };
+  }
+}
+
+export async function runVerifyExternalGate(
+  payload: VerifyExternalRequestPayload,
+  presetId?: string
+): Promise<{
+  live: boolean;
+  report?: VerificationComponentReport;
+  error?: string;
+}> {
+  if (!shouldAttemptLiveApi()) {
+    return {
+      live: false,
+      report:
+        (presetId && SIMULATED_VERIFY_EXTERNAL_REPORTS[presetId]) ||
+        SIMULATED_VERIFY_EXTERNAL_REPORTS["pricing-boundary"],
+    };
+  }
+  try {
+    const report = await fetchJsonWithTimeout<VerificationComponentReport>(
+      "/api/v1/verify-external",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      30000
+    );
+    return { live: true, report };
+  } catch (err) {
+    const typed = err as Error & { status?: number };
+    if (typeof typed.status === "number") {
+      return { live: true, error: typed.message };
+    }
+    return {
+      live: false,
+      report:
+        (presetId && SIMULATED_VERIFY_EXTERNAL_REPORTS[presetId]) ||
+        SIMULATED_VERIFY_EXTERNAL_REPORTS["pricing-boundary"],
+    };
   }
 }
 

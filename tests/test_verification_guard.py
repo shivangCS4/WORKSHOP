@@ -258,3 +258,45 @@ def test_api_v1_verify_external_endpoint_contracts() -> None:
         },
     )
     assert missing_patch.status_code == 400
+
+
+def test_health_readiness_and_cors_preflight_headers() -> None:
+    """GET /health returns readiness flags and CORS allows production & localhost origins."""
+    client = TestClient(app)
+
+    for path in ("/health", "/api/health"):
+        resp = client.get(path)
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["status"] == "ok"
+        assert body["version"] == "2.0.0"
+        assert body["modules"] == {
+            "repo_ingestor": True,
+            "verification_guard": True,
+        }
+
+    for origin in (
+        "https://shivang.website",
+        "https://www.shivang.website",
+        "https://portfolio.shivang.website",
+        "https://forgebench-frontend.vercel.app",
+        "http://localhost:3000",
+    ):
+        preflight = client.options(
+            "/api/v1/verify-external",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+            },
+        )
+        assert preflight.status_code == 200
+        assert preflight.headers.get("access-control-allow-origin") == origin
+
+    disallowed = client.options(
+        "/api/v1/verify-external",
+        headers={
+            "Origin": "https://evil.example.com",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert "access-control-allow-origin" not in disallowed.headers

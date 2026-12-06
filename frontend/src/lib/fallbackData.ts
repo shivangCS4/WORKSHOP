@@ -8,6 +8,7 @@ import type {
   StudioTaskBundle,
   SuperpowersV7Inventory,
   TelemetryPayload,
+  VerificationComponentReport,
 } from "./types";
 
 export const FALLBACK_CODE_GRAPH = codeGraphRaw as CodeGraphPayload;
@@ -607,3 +608,138 @@ def test_flare_negative_flat_rate_and_threshold_raise() -> None:
       "Spatie Flare stack trace converted into a 4-check verified FAIL_TO_PASS regression task.",
   },
 ];
+
+export interface VerifyPresetSpec {
+  id: "pricing-boundary" | "weak-test-survivor";
+  label: string;
+  summary: string;
+  filename: string;
+  code: string;
+  test_filename: string;
+  test_code: string;
+  patch_diff: string;
+  patched_code?: string;
+  min_kill_rate: number;
+}
+
+export const VERIFY_EXTERNAL_PRESETS: VerifyPresetSpec[] = [
+  {
+    id: "pricing-boundary",
+    label: "Pricing Rule Boundary Bug",
+    summary: "Fixes > 100.0 boundary to >= 100.0 and kills boundary + arithmetic AST mutants.",
+    filename: "pricing_rule.py",
+    code: `def calc_total(subtotal: float, is_vip: bool = False) -> float:
+    if is_vip or subtotal > 100.0:
+        return subtotal
+    return subtotal + 10.0
+`,
+    test_filename: "test_pricing_rule.py",
+    test_code: `from pricing_rule import calc_total
+
+def test_calc_total_boundary_and_vip() -> None:
+    assert calc_total(100.0, False) == 100.0
+    assert calc_total(99.0, False) == 109.0
+    assert calc_total(50.0, True) == 50.0
+`,
+    patch_diff: `--- a/pricing_rule.py
++++ b/pricing_rule.py
+@@ -1,4 +1,4 @@
+ def calc_total(subtotal: float, is_vip: bool = False) -> float:
+-    if is_vip or subtotal > 100.0:
++    if is_vip or subtotal >= 100.0:
+         return subtotal
+     return subtotal + 10.0
+`,
+    min_kill_rate: 0.5,
+  },
+  {
+    id: "weak-test-survivor",
+    label: "Weak Test / Surviving Mutant Demo",
+    summary: "Bug reproduces and post-patch passes, but weak test lets AST mutants survive.",
+    filename: "tier_scorer.py",
+    code: `def score(val: int, bonus: bool = False) -> int:
+    return 0
+`,
+    test_filename: "test_tier_scorer.py",
+    test_code: `from tier_scorer import score
+
+def test_only_non_zero_smoke() -> None:
+    assert score(5, bonus=False) != 0
+`,
+    patch_diff: "",
+    patched_code: `def score(val: int, bonus: bool = False) -> int:
+    if val < 10 and bonus:
+        return val + 5
+    if val >= 20:
+        return val + 10
+    return val + 1
+`,
+    min_kill_rate: 0.85,
+  },
+];
+
+export const SIMULATED_VERIFY_EXTERNAL_REPORTS: Record<
+  string,
+  VerificationComponentReport
+> = {
+  "pricing-boundary": {
+    stage: "complete",
+    status: "PASS",
+    bug_reproduced: true,
+    post_patch_pass: true,
+    mutation_kill_rate: 0.75,
+    surviving_mutants: [
+      {
+        file: "pricing_rule.py",
+        line: 1,
+        mutation: "L1: boolean False -> True",
+        exit_code: 0,
+      },
+    ],
+    duration_ms: 3142.75,
+    cleanup_ok: true,
+    total_mutants: 4,
+    killed_mutants: 3,
+    min_kill_rate: 0.5,
+    source_type: "snippet",
+    target_files: ["pricing_rule.py"],
+    error_code: null,
+    message: "Bug reproduced, fix verified, and 3/4 AST mutants killed (75.00%).",
+  },
+  "weak-test-survivor": {
+    stage: "mutation_test",
+    status: "FAIL",
+    bug_reproduced: true,
+    post_patch_pass: true,
+    mutation_kill_rate: 0.25,
+    surviving_mutants: [
+      {
+        file: "tier_scorer.py",
+        line: 2,
+        mutation: "L2: boundary Lt -> LtE",
+        exit_code: 0,
+      },
+      {
+        file: "tier_scorer.py",
+        line: 2,
+        mutation: "L2: boolean And -> Or",
+        exit_code: 0,
+      },
+      {
+        file: "tier_scorer.py",
+        line: 4,
+        mutation: "L4: boundary GtE -> Gt",
+        exit_code: 0,
+      },
+    ],
+    duration_ms: 2890.1,
+    cleanup_ok: true,
+    total_mutants: 4,
+    killed_mutants: 1,
+    min_kill_rate: 0.85,
+    source_type: "snippet",
+    target_files: ["tier_scorer.py"],
+    error_code: "WEAK_TEST_MUTATION_SURVIVED",
+    message: "Mutation kill rate 25.00% is below threshold 85.00%.",
+  },
+};

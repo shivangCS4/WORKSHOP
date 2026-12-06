@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import os
 from pathlib import Path
 import sys
 from typing import Any
@@ -55,11 +56,31 @@ if "telemetry" in inspect.signature(FastAPI.__init__).parameters:
         "operation_spans": False,
     }
 
+DEFAULT_CORS_ORIGINS = [
+    "https://shivang.website",
+    "https://www.shivang.website",
+    "https://portfolio.shivang.website",
+    "https://forgebench-frontend.vercel.app",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+]
+
+
+def _resolve_cors_origins() -> list[str]:
+    """Return configured CORS origins from CORS_ORIGINS env var or safe production defaults."""
+    raw = os.getenv("CORS_ORIGINS", "").strip()
+    if raw:
+        return [origin.strip() for origin in raw.split(",") if origin.strip()]
+    return list(DEFAULT_CORS_ORIGINS)
+
+
 app = FastAPI(**_fastapi_kwargs)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_resolve_cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -111,13 +132,18 @@ def _read_generated_tasks(tasks_dir: Path) -> list[dict[str, Any]]:
     return tasks
 
 
+@app.get("/health")
 @app.get("/api/health")
 def get_health() -> dict[str, Any]:
-    """Return service health and workspace readiness."""
+    """Return service health, readiness flags, and workspace path."""
     return {
         "status": "ok",
         "service": "forgebench",
         "version": "2.0.0",
+        "modules": {
+            "repo_ingestor": True,
+            "verification_guard": True,
+        },
         "repo_root": str(REPO_ROOT),
     }
 

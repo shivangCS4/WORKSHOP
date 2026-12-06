@@ -218,3 +218,51 @@ export interface TelemetryPayload {
     failure_episodes: Array<Record<string, unknown>>;
   };
 }
+
+export interface SurvivingMutant {
+  file: string;
+  line: number;
+  mutation: string;
+  exit_code: number;
+}
+
+export interface VerificationComponentReport {
+  stage: "bug_proof" | "post_patch" | "mutation_test" | "complete" | string;
+  status: "PASS" | "FAIL" | string;
+  bug_reproduced: boolean;
+  post_patch_pass: boolean;
+  mutation_kill_rate: number;
+  surviving_mutants: SurvivingMutant[];
+  duration_ms: number;
+  cleanup_ok: boolean;
+  total_mutants: number;
+  killed_mutants: number;
+  min_kill_rate: number;
+  source_type: "snippet" | "github" | string;
+  target_files: string[];
+  error_code: string | null;
+  message: string;
+}
+
+export interface VerifyExternalRequestPayload {
+  repo_url?: string;
+  filename?: string;
+  code?: string;
+  test_filename?: string;
+  test_code: string;
+  patch_diff?: string;
+  patched_code?: string;
+  target_files?: string[];
+  min_kill_rate?: number;
+  max_mutants?: number;
+  timeout_seconds?: number;
+}
+
+export interface BackendHealthStatus {
+  live: boolean;
+  version?: string;
+  modules?: {
+    repo_ingestor?: boolean;
+    verification_guard?: boolean;
+  };
+}
