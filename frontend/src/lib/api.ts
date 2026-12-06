@@ -22,11 +22,14 @@ import type {
   VerifyExternalRequestPayload,
 } from "./types";
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const RAW_CONFIGURED_API_URL = (process.env.NEXT_PUBLIC_API_URL || "")
+  .trim()
+  .replace(/\/+$/, "");
+
+export const API_BASE_URL = RAW_CONFIGURED_API_URL || "http://localhost:8000";
 
 export function shouldAttemptLiveApi(): boolean {
-  if (process.env.NEXT_PUBLIC_API_URL) return true;
+  if (RAW_CONFIGURED_API_URL) return true;
   if (typeof window === "undefined") return false;
   const host = window.location.hostname;
   return host === "localhost" || host === "127.0.0.1";
