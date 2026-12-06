@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 from typing import Any
 
-from fastapi import Body, FastAPI
+from fastapi import Body, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
@@ -27,9 +27,19 @@ from core.flare_harvester import FlareHarvester  # noqa: E402
 from core.git_guard import GitGuard  # noqa: E402
 from core.knowledge_graph import build_knowledge_graph  # noqa: E402
 from core.mutation_tester import MutationTester  # noqa: E402
+from core.repo_ingestor import (  # noqa: E402
+    IngestionResult,
+    ingest_code_snippet,
+    ingest_github_repo,
+)
 from core.rl_orchestrator import RLOrchestrator  # noqa: E402
 from core.skill_bridge import SkillBridge  # noqa: E402
 from core.superpowers_engine import diagnose_session, dispatch_parallel_tasks  # noqa: E402
+from core.verification_guard import (  # noqa: E402
+    VerificationComponentReport,
+    VerifyExternalRequest,
+    verify_external_submission,
+)
 from harness.self_improver import SelfImprover  # noqa: E402
 
 _fastapi_kwargs: dict[str, Any] = {
@@ -295,3 +305,47 @@ def export_jsonl() -> Response:
             "Content-Disposition": 'attachment; filename="forgebench_dataset.jsonl"'
         },
     )
+
+
+class SnippetIngestRequest(BaseModel):
+    """Payload schema for ingesting a single Python code snippet."""
+
+    filename: str = "snippet.py"
+    code: str
+
+
+class GitHubIngestRequest(BaseModel):
+    """Payload schema for ingesting a public GitHub Python repository."""
+
+    repo_url: str
+
+
+@app.post("/api/ingest/snippet", response_model=IngestionResult)
+def ingest_snippet_endpoint(req: SnippetIngestRequest) -> IngestionResult:
+    """Ingest and AST-analyze a pasted Python snippet inside an isolated git workspace."""
+    try:
+        return ingest_code_snippet(code=req.code, filename=req.filename)
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/ingest/github", response_model=IngestionResult)
+def ingest_github_endpoint(req: GitHubIngestRequest) -> IngestionResult:
+    """Shallow-clone, validate caps, and AST-analyze a public GitHub Python repository."""
+    try:
+        return ingest_github_repo(repo_url=req.repo_url)
+    except TimeoutError as exc:
+        raise HTTPException(status_code=504, detail=str(exc)) from exc
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/verify-external", response_model=VerificationComponentReport)
+def verify_external_endpoint(req: VerifyExternalRequest) -> VerificationComponentReport:
+    """Run M2 Dual Verification (Bug-Proof Gate + AST Mutation Guard) in an isolated workspace."""
+    try:
+        return verify_external_submission(req)
+    except TimeoutError as exc:
+        raise HTTPException(status_code=504, detail=str(exc)) from exc
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
