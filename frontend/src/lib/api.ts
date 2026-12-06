@@ -78,7 +78,7 @@ export async function checkBackendHealth(): Promise<BackendHealthStatus> {
       status?: string;
       version?: string;
       modules?: { repo_ingestor?: boolean; verification_guard?: boolean };
-    }>("/health", undefined, 5000);
+    }>("/health", undefined, 15000);
     return {
       live: res.status === "ok",
       version: res.version,
@@ -112,7 +112,7 @@ export async function runVerifyExternalGate(
         method: "POST",
         body: JSON.stringify(payload),
       },
-      30000
+      90000
     );
     return { live: true, report };
   } catch (err) {
