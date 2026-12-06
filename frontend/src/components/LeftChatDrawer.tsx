@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { MessageSquare, Send, X } from "lucide-react";
-import { API_BASE_URL } from "@/lib/api";
+import { API_BASE_URL, shouldAttemptLiveApi } from "@/lib/api";
 import {
   FALLBACK_CODE_GRAPH,
   SIMULATED_SESSION_FORENSICS,
@@ -132,6 +132,10 @@ export function LeftChatDrawer() {
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (!shouldAttemptLiveApi()) {
+      setLiveBackend(false);
+      return;
+    }
     let active = true;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3000);
@@ -177,6 +181,9 @@ export function LeftChatDrawer() {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 4500);
     try {
+      if (!shouldAttemptLiveApi()) {
+        throw new Error("Offline simulation mode");
+      }
       const res = await fetch(`${API_BASE_URL}/api/chat`, {
         method: "POST",
         signal: controller.signal,

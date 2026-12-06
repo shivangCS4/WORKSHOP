@@ -357,9 +357,9 @@ export function KnowledgeGraphAndSkills({
                 </button>
               </div>
 
-              <div className="mt-3 flex items-center justify-between rounded-lg border border-forge-border bg-forge-bg px-3.5 py-2.5">
-                <div>
-                  <p className="font-mono text-[11px] text-forge-muted">
+              <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-forge-border bg-forge-bg px-3.5 py-2.5">
+                <div className="min-w-0">
+                  <p className="break-all font-mono text-[11px] text-forge-muted">
                     {audit.skill_source}
                   </p>
                   <p className="mt-0.5 text-xs text-forge-ink">
@@ -369,7 +369,7 @@ export function KnowledgeGraphAndSkills({
                       : ""}
                   </p>
                 </div>
-                <span className="font-mono text-lg font-bold text-emerald-300 tabular-nums">
+                <span className="shrink-0 font-mono text-lg font-bold text-emerald-300 tabular-nums">
                   {audit.craft_score}/100
                 </span>
               </div>

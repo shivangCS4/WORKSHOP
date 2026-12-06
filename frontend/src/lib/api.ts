@@ -21,7 +21,17 @@ import type {
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
+export function shouldAttemptLiveApi(): boolean {
+  if (process.env.NEXT_PUBLIC_API_URL) return true;
+  if (typeof window === "undefined") return false;
+  const host = window.location.hostname;
+  return host === "localhost" || host === "127.0.0.1";
+}
+
 async function fetchJsonWithTimeout<T>(path: string, init?: RequestInit): Promise<T> {
+  if (!shouldAttemptLiveApi()) {
+    throw new Error("Offline simulation mode");
+  }
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 3500);
   try {
@@ -237,6 +247,9 @@ export async function buildTrainingJsonlDownload(): Promise<{
   count: number;
 }> {
   try {
+    if (!shouldAttemptLiveApi()) {
+      throw new Error("Offline simulation mode");
+    }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3500);
     try {

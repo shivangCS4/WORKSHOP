@@ -203,7 +203,7 @@ export function SuperpowersPipelinePanel({
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* 15 Superpowers Skills Breakdown */}
           <div className="rounded-xl border border-forge-border bg-forge-surface p-5 lg:col-span-7">
-            <div className="flex items-center justify-between border-b border-forge-border pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-forge-border pb-3">
               <div className="flex items-center gap-2">
                 <Workflow className="h-4 w-4 text-forge-amber" />
                 <h3 className="text-sm font-semibold text-forge-ink">
@@ -211,7 +211,7 @@ export function SuperpowersPipelinePanel({
                   Skills)
                 </h3>
               </div>
-              <span className="font-mono text-xs text-forge-muted">
+              <span className="break-all font-mono text-xs text-forge-muted">
                 .agents/skills/superpowers/skills/
               </span>
             </div>
