@@ -17,3 +17,4 @@ node_modules/
 *.msi
 *.zip
 .agents/
+rough/
