@@ -1,62 +1,66 @@
 # FORGEBENCH
 
-**Autonomous SWE-Bench Task Factory & Self-Improving Agent Harness**
+**Open-Source Autonomous SWE-Bench Task Factory & Dual Verification Harness**
 
-FORGEBENCH turns any Python codebase into verified `FAIL_TO_PASS` coding benchmarks using strict role separation, Karpathy-pattern AST wiki compilation, Qdrant semantic deduplication, disposable git worktree verification, AST mutation testing, and MDP reinforcement learning orchestration.
+- **Live Studio:** https://shivang.website
+- **Backend API:** https://api.shivang.website (`/health`, `/api/v1/verify-external`)
+- **Open Source License:** [MIT License](LICENSE)
+- **Repository:** https://github.com/shivangCS4/WORKSHOP
 
-## Architecture Overview
+FORGEBENCH proves bug reproductions and verifies patches deterministically inside isolated temporary sandboxes (`/tmp/fb_ingest` and `/tmp/fb_wt_*`) using a **Dual Verification Engine** (**Bug-Proof `FAIL_TO_PASS` Gate** + **AST Mutation Test Guard**) rather than LLM-as-a-judge guesswork.
 
-- **`core/wiki_compiler.py`** — Deterministically compiles `sample_shop_app/` AST into `wiki/OVERVIEW.md`, `wiki/MODULES.md`, `wiki/DEPENDENCY_GRAPH.md`, and `wiki/LINT_REPORT.md`.
-- **`core/knowledge_graph.py`** — Builds `analytics/code_graph.json` (`nodes` with cyclomatic complexity and `edges` for `imports`, `defines`, `calls`, `tests`).
-- **`core/llm_router.py`** — Dual-brain router (local Ollama `llama3.1:8b` / OpenRouter / deterministic offline catalog) with dynamic temperature (`0.75` propose, `0.05` test/patch, `0.0` post-rollback), 4,000-token wiki budget, and `strict_json` / `founder_hinglish` style modes.
-- **`core/vector_memory.py`** — Qdrant vector memory (`http://localhost:6333`, with local persisted fallback) rejecting proposals with cosine similarity `>= 0.85` as `SPAM_DUPLICATE`.
-- **`core/git_guard.py`** — Executes 4-check `FAIL_TO_PASS` verification inside disposable `/tmp/fb_wt_<task_id>` worktrees (`baseline_before_pass`, `new_test_base_fail`, `new_test_patch_pass`, `baseline_after_pass`), keeping `main` 100% clean.
-- **`core/mutation_tester.py`** — Injects deterministic AST mutants in a sandbox copy and rejects weak tests with `mutant_kill_rate < 0.50`.
-- **`core/flare_harvester.py`** — Converts Spatie Flare crash payloads (3 built-in `sample_shop_app` traces + custom JSON) into `FAIL_TO_PASS` regression tasks.
-- **`harness/self_improver.py`** — Google Harness 2.0 (`Propose -> Probe -> Compose`) failure signature extractor updating `harness/failure_ledger.json`.
-- **`analytics/metrics_engine.py`** — Deterministic 70/15/15 module split, NLP/AST difficulty & category classifier, Confusion Matrix (`TP`/`FP`/`FN`/`TN`, Precision, Recall, F1), persisted to `analytics/telemetry.json`.
-- **`core/rl_orchestrator.py`** — MDP loop (`ACCELERATE` / `NORMAL` / `THROTTLE` pacing, `+1.0` / `-0.5` / `-1.0` rewards) writing verified bundles to `generated_tasks/<task_id>/`.
-- **`core/api.py`** — CORS-enabled FastAPI backend (`/api/health`, `/api/wiki`, `/api/telemetry`, `/api/tasks`, `/api/generate`, `/api/skills`, `/api/graph`, `/api/flare/harvest`, `/api/webhooks/n8n`).
-- **`frontend/`** — Next.js App Router + Tailwind CSS studio, AST knowledge graph explorer, RL telemetry dashboard, and legal/governance routes (`/terms`, `/privacy`, `/security`).
+## Open Harness Engineering Architecture
 
-## Setup & Verification (WSL Ubuntu)
+### Core Verification & Ingestion Pipeline (M1–M4)
 
-### 1. Start Qdrant & Install Python Dependencies
+- **[`core/verification_guard.py`](core/verification_guard.py)** — M2 Dual Verification Engine:
+  - **Bug-Proof Gate:** Runs the reproducer test against unpatched base code (must fail to prove the bug exists), applies unified `patch_diff` or patched replacement safely in isolation, and re-runs `pytest` (must pass).
+  - **AST Mutation Test Guard:** Injects deterministic boundary (`<`/`<=`, `>`/`>=`, `==`/`!=`), boolean (`True`/`False`, `and`/`or`), and arithmetic (`+`/`-`, `*`/`/`, `//`, `%`) AST mutations and emits structured component telemetry (`stage`, `status`, `bug_reproduced`, `post_patch_pass`, `mutation_kill_rate`, `surviving_mutants`, `duration_ms`, `cleanup_ok`).
+  - **Containment & Cleanup:** Context-manager teardown guarantees deletion of temp workspaces even on exceptions or subprocess timeouts, plus unified diff path-traversal guards (`../` and `.git/` rejected).
+- **[`core/repo_ingestor.py`](core/repo_ingestor.py)** — M1 Safe External Repo & Snippet Ingestor:
+  - Validates public GitHub HTTPS URLs (`https://github.com/<owner>/<repo>[.git]`), clones shallowly with `GIT_TERMINAL_PROMPT=0` and strict timeouts, enforces 60-file / 15 MB working-tree caps, rejects symlink escapes, extracts top-level AST summaries, classifies stdlib vs local vs third-party dependencies, and prunes stale `/tmp/fb_ingest/ws_*` folders by TTL.
+- **[`core/api.py`](core/api.py)** — FastAPI service with production CORS origins and OpenAPI contracts:
+  - `GET /health` & `GET /api/health` — Service & module readiness (`repo_ingestor`, `verification_guard`).
+  - `POST /api/v1/verify-external` — Executes Dual Verification against an inline Python snippet or public GitHub repository URL (`200`, `400`, `504`).
+  - `POST /api/ingest/snippet` & `POST /api/ingest/github` — Safe AST ingestion endpoints.
+  - Additional endpoints: `/api/wiki`, `/api/telemetry`, `/api/tasks`, `/api/generate`, `/api/skills`, `/api/graph`, `/api/flare/harvest`, `/api/webhooks/n8n`.
+- **[`wiki/CORE_MODULES.md`](wiki/CORE_MODULES.md)** — Compact compiled module map & endpoint contracts.
+
+### Task Factory, RL Harness & Target Sandbox
+
+- **`core/wiki_compiler.py`** — Compiles AST documentation (`wiki/OVERVIEW.md`, `wiki/MODULES.md`, `wiki/DEPENDENCY_GRAPH.md`, `wiki/LINT_REPORT.md`).
+- **`core/knowledge_graph.py`** — Builds `analytics/code_graph.json` dependency topology and complexity graph.
+- **`core/llm_router.py`** — Local Ollama / opt-in OpenRouter / deterministic offline router with dynamic temperature (`0.75` / `0.05` / `0.0`).
+- **`core/vector_memory.py`** — Qdrant deduplication rejecting proposals with cosine similarity `>= 0.85`.
+- **`core/git_guard.py`** & **`core/mutation_tester.py`** — Disposable `/tmp/fb_wt_<task_id>` 4-check `FAIL_TO_PASS` gate and AST mutation verification on `sample_shop_app/`.
+- **`core/flare_harvester.py`** — Spatie Flare crash stack trace harvester into `FAIL_TO_PASS` regression tasks.
+- **`harness/self_improver.py`** — Failure signature learner (`harness/failure_ledger.json`).
+- **`analytics/metrics_engine.py`** & **`core/rl_orchestrator.py`** — Confusion matrix (`TP`/`FP`/`FN`/`TN`) and MDP pacing controller.
+- **`frontend/`** — Next.js 14 App Router + Tailwind CSS studio featuring `<LiveVerificationPanel />`, AST graph explorer, RL telemetry, and transparent `/privacy`, `/terms`, `/security` pages.
+
+## Quick Verification & Deployment
+
+### Run Full Verification Suite (`pytest`)
 
 ```bash
-docker compose up -d
 pip install -r requirements.txt
+PYTHONPATH=. python3 -m pytest tests/ sample_shop_app/tests -v
 ```
 
-### 2. Compile Wiki & Knowledge Graph
+### Run Backend & Frontend Locally
 
 ```bash
-python3 core/wiki_compiler.py
-python3 core/knowledge_graph.py
-```
+# Terminal 1: FastAPI backend (port 8000)
+uvicorn core.api:app --host 0.0.0.0 --port 8000
 
-### 3. Run Unit & Integration Tests
-
-```bash
-PYTHONPATH=. python3 -m pytest tests/test_forgebench_phase2.py tests/test_forgebench_phase3.py sample_shop_app/tests -v
-```
-
-### 4. Execute Live RL Episodes
-
-```bash
-python3 core/rl_orchestrator.py
-```
-
-### 5. Run FastAPI Backend & Next.js Frontend
-
-```bash
-# Terminal 1: Backend API (port 8000)
-python3 -m uvicorn core.api:app --host 0.0.0.0 --port 8000
-
-# Terminal 2: Next.js Frontend (port 3000)
+# Terminal 2: Next.js frontend (port 3000)
 cd frontend
 npm install
 npm run dev
 ```
 
-For production deployment on Vercel, set the Root Directory to `frontend/` (configured via `frontend/vercel.json`) and optionally configure `NEXT_PUBLIC_API_URL` to point at your FastAPI endpoint. When `NEXT_PUBLIC_API_URL` is unreachable, the studio automatically operates in built-in Simulation Mode using verified FORGEBENCH task bundles and telemetry.
+### Production Container (`Dockerfile` + `render.yaml`)
+
+- Build container: `docker build -t forgebench-api .`
+- Deploy on Render using [`render.yaml`](render.yaml) (non-root `forgebench` user, `git` installed, writable `/tmp/fb_ingest`, `healthCheckPath: /health`).
+- Set **`NEXT_PUBLIC_API_URL`** (e.g., `https://api.shivang.website`) in Vercel Project Environment Variables for `frontend/`.

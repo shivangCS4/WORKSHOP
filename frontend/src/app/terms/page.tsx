@@ -17,45 +17,61 @@ export default function TermsPage() {
           Terms &amp; Conditions
         </h1>
         <p className="mt-2 font-mono text-xs text-forge-muted">
-          Effective Date: December 5, 2026 · FORGEBENCH v2.0
+          Effective Date: December 6, 2026 · FORGEBENCH · MIT License
         </p>
 
         <div className="mt-8 space-y-6 text-sm leading-relaxed text-forge-muted">
           <section className="rounded-xl border border-forge-border bg-forge-surface p-5">
             <h2 className="text-base font-semibold text-forge-ink">
-              1. Open-Source Benchmark Usage
+              1. MIT Open-Source Software &amp; &ldquo;As-Is&rdquo; Disclaimer
             </h2>
             <p className="mt-2">
-              FORGEBENCH is provided for deterministic software engineering benchmark generation,
-              agent evaluation, and automated verification research. Generated task specifications,
-              unified patches, and verification traces are intended for reproducible evaluation
-              workflows.
+              FORGEBENCH is open-source software released under the MIT License (
+              <a
+                href="https://github.com/shivangCS4/WORKSHOP/blob/main/LICENSE"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono text-forge-amber hover:underline"
+              >
+                LICENSE
+              </a>
+              ). Both the repository source code and the hosted demonstration interface at{" "}
+              <code className="font-mono text-forge-ink">https://shivang.website</code> and{" "}
+              <code className="font-mono text-forge-ink">https://api.shivang.website</code> are
+              provided &ldquo;AS IS&rdquo;, without warranty of any kind, express or implied.
             </p>
           </section>
 
           <section className="rounded-xl border border-forge-border bg-forge-surface p-5">
             <h2 className="text-base font-semibold text-forge-ink">
-              2. Synthetic Task Licensing &amp; Provenance
+              2. Authorized Submissions &amp; Content Responsibility
             </h2>
             <p className="mt-2">
-              Every synthetic benchmark bundle (<code className="font-mono text-forge-ink">requirements.md</code>,{" "}
-              <code className="font-mono text-forge-ink">test_patch.py</code>,{" "}
-              <code className="font-mono text-forge-ink">reference_patch.diff</code>, and{" "}
-              <code className="font-mono text-forge-ink">rl_trace.json</code>) inherits the license
-              and provenance rules of the target repository under evaluation. Users are responsible
-              for ensuring they hold rights to evaluate any external codebase or crash payload.
+              You represent that you are authorized to submit any inline Python code, unified diff,
+              or public GitHub repository URL verified through the service. Submitted payloads must
+              remain public, lawful, and free of abusive workloads or unauthorized private keys.
             </p>
           </section>
 
           <section className="rounded-xl border border-forge-border bg-forge-surface p-5">
             <h2 className="text-base font-semibold text-forge-ink">
-              3. Isolated Worktree Execution Boundaries
+              3. Fair-Use Limits &amp; Enforcement Caps
             </h2>
             <p className="mt-2">
-              All generated test and patch executions must remain confined to disposable git
-              worktree sandboxes (<code className="font-mono text-forge-ink">/tmp/fb_wt_*</code>).
-              FORGEBENCH provides no warranty for unverified patches applied directly outside its
-              4-check verification and AST mutation testing gates.
+              To preserve deterministic execution on shared free-tier infrastructure, FORGEBENCH
+              enforces strict fair-use limits: max <code className="font-mono text-forge-ink">200 KB</code>{" "}
+              per snippet, max <code className="font-mono text-forge-ink">60</code> Python files and{" "}
+              <code className="font-mono text-forge-ink">15 MB</code> working-tree /{" "}
+              <code className="font-mono text-forge-ink">25 MB</code> total repository size per
+              GitHub clone, and strict subprocess timeouts (<code className="font-mono text-forge-ink">15–20s</code>).
+              Questions may be directed to{" "}
+              <a
+                href="mailto:Shivang.titwaniacse2024@indoreinstitute.com"
+                className="font-mono text-forge-ink hover:underline"
+              >
+                Shivang.titwaniacse2024@indoreinstitute.com
+              </a>
+              .
             </p>
           </section>
         </div>

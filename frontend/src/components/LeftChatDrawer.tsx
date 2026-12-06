@@ -7,7 +7,7 @@ import {
   FALLBACK_CODE_GRAPH,
   SIMULATED_SESSION_FORENSICS,
 } from "@/lib/fallbackData";
-import { ForgeLogo } from "./ForgeLogo";
+import { ForgebenchLogo } from "./ForgebenchLogo";
 
 interface ChatMessage {
   id: string;
@@ -265,7 +265,7 @@ export function LeftChatDrawer() {
           {/* Header */}
           <div className="flex items-center justify-between border-b border-forge-border bg-forge-bg px-4 py-3">
             <div className="flex items-center gap-2.5">
-              <ForgeLogo size={24} />
+              <ForgebenchLogo size={24} />
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-bold text-forge-ink">FORGEBENCH Copilot</span>
