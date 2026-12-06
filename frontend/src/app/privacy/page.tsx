@@ -17,45 +17,62 @@ export default function PrivacyPage() {
           Privacy Policy
         </h1>
         <p className="mt-2 font-mono text-xs text-forge-muted">
-          Effective Date: December 5, 2026 · Local-First Architecture
+          Effective Date: December 6, 2026 · FORGEBENCH (https://shivang.website)
         </p>
 
         <div className="mt-8 space-y-6 text-sm leading-relaxed text-forge-muted">
           <section className="rounded-xl border border-forge-border bg-forge-surface p-5">
             <h2 className="text-base font-semibold text-forge-ink">
-              1. Local-First Ollama &amp; Qdrant Zero-Code-Leakage Guarantee
+              1. Ephemeral Verification Workspaces &amp; Immediate Deletion
             </h2>
             <p className="mt-2">
-              By default, FORGEBENCH runs AST wiki compilation, embeddings (<code className="font-mono text-forge-ink">nomic-embed-text</code> or
-              deterministic n-gram projections), Qdrant vector storage (<code className="font-mono text-forge-ink">localhost:6333</code>),
-              and local Ollama inference (<code className="font-mono text-forge-ink">localhost:11434</code>) strictly
-              within your local environment. Proprietary source code never leaves your machine in
-              local or offline deterministic mode.
+              Public GitHub repository URLs and inline Python code snippets submitted to{" "}
+              <code className="font-mono text-forge-ink">https://api.shivang.website/api/v1/verify-external</code>{" "}
+              or <code className="font-mono text-forge-ink">/api/ingest/*</code> are processed
+              exclusively inside ephemeral, isolated temporary directories under{" "}
+              <code className="font-mono text-forge-ink">/tmp/fb_ingest</code>. Each workspace is
+              automatically removed in a teardown <code className="font-mono text-forge-ink">finally</code>{" "}
+              block immediately after execution (<code className="font-mono text-forge-ink">cleanup_ok</code>)
+              and stale folders expire via TTL cleanup.
             </p>
           </section>
 
           <section className="rounded-xl border border-forge-border bg-forge-surface p-5">
             <h2 className="text-base font-semibold text-forge-ink">
-              2. Opt-In Cloud Routing (OpenRouter)
+              2. Zero Persistent Source Storage, Tracking Cookies, or Resale
             </h2>
             <p className="mt-2">
-              Cloud LLM routing via OpenRouter is strictly opt-in and activates only when you
-              explicitly set <code className="font-mono text-forge-ink">OPENROUTER_API_KEY</code> and
-              local Ollama is unavailable. Even when enabled, prompts are capped to a 4,000-token
-              compiled <code className="font-mono text-forge-ink">wiki/*.md</code> slice rather than
-              dumping raw repositories.
+              FORGEBENCH does not permanently store, index for resale, or train third-party models
+              on submitted code snippets. The frontend studio on{" "}
+              <code className="font-mono text-forge-ink">https://shivang.website</code> uses zero
+              advertising or cross-site tracking cookies and runs in built-in Demo Fallback Mode
+              without transmitting code when no live backend API is configured.
             </p>
           </section>
 
           <section className="rounded-xl border border-forge-border bg-forge-surface p-5">
             <h2 className="text-base font-semibold text-forge-ink">
-              3. Telemetry &amp; Frontend Simulation Mode
+              3. Local-First Harness &amp; Contact
             </h2>
             <p className="mt-2">
-              Verification telemetry (<code className="font-mono text-forge-ink">analytics/telemetry.json</code>)
-              and failure guardrails (<code className="font-mono text-forge-ink">harness/failure_ledger.json</code>)
-              are stored locally in your workspace. The Vercel web studio does not collect user
-              cookies or transmit code externally when operating in offline simulation mode.
+              When self-hosting the open-source harness from{" "}
+              <a
+                href="https://github.com/shivangCS4/WORKSHOP"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono text-forge-amber hover:underline"
+              >
+                github.com/shivangCS4/WORKSHOP
+              </a>
+              , AST compilation, Qdrant storage, and optional local Ollama inference stay on your
+              host unless you explicitly enable OpenRouter. For privacy questions, contact{" "}
+              <a
+                href="mailto:Shivang.titwaniacse2024@indoreinstitute.com"
+                className="font-mono text-forge-ink hover:underline"
+              >
+                Shivang.titwaniacse2024@indoreinstitute.com
+              </a>
+              .
             </p>
           </section>
         </div>

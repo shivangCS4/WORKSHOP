@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { ArrowRight, CheckCircle2, Layers, ShieldAlert } from "lucide-react";
+import { ArrowRight, CheckCircle2, Code2, ExternalLink, ShieldAlert } from "lucide-react";
 import { loadInitialDashboardData } from "@/lib/api";
 import {
   FALLBACK_CODE_GRAPH,
@@ -13,7 +13,7 @@ import type {
   SkillsInventory,
   TelemetryPayload,
 } from "@/lib/types";
-import { ForgeLogo } from "./ForgeLogo";
+import { ForgebenchLogo } from "./ForgebenchLogo";
 import { KnowledgeGraphAndSkills } from "./KnowledgeGraphAndSkills";
 import { LiveVerificationPanel } from "./LiveVerificationPanel";
 import { SuperpowersPipelinePanel } from "./SuperpowersPipelinePanel";
@@ -55,18 +55,18 @@ export function ForgeWorkbench() {
             {/* Left Editorial Thesis */}
             <div className="lg:col-span-7">
               <div className="inline-flex items-center gap-2.5 rounded-full border border-forge-border bg-forge-surface px-3.5 py-1.5 text-xs font-medium text-forge-muted">
-                <ForgeLogo size={20} />
-                <span>Autonomous SWE-Bench Task Factory &amp; Self-Improving Agent Harness</span>
+                <ForgebenchLogo size={20} />
+                <span>Open-Source Dual Verification &amp; SWE-Bench Harness</span>
               </div>
 
               <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-forge-ink sm:text-5xl lg:text-[3.25rem] lg:leading-[1.08]">
-                Turn Any Codebase Into Verified FAIL_TO_PASS Coding Benchmarks
+                Verify Real Bug Fixes &amp; Test Strength Before Merge
               </h1>
 
               <p className="mt-5 max-w-2xl text-base leading-relaxed text-forge-muted sm:text-lg">
-                FORGEBENCH compiles deterministic AST wikis, filters duplicate proposals in
-                Qdrant, verifies every benchmark across 4 isolated worktree checks, and enforces
-                AST mutation strength before committing a single task.
+                Prove every bug fails unpatched, confirm the fix passes in an isolated{" "}
+                <code className="font-mono text-forge-ink">/tmp/fb_ingest</code> sandbox,
+                and enforce deterministic AST mutation kill rates across Python repositories.
               </p>
 
               {/* Architecture Stack Pills */}
@@ -82,21 +82,45 @@ export function ForgeWorkbench() {
               </div>
 
               {/* Primary CTAs */}
-              <div className="mt-8 flex flex-wrap items-center gap-4">
+              <div className="mt-8 flex flex-wrap items-center gap-3.5">
                 <a
-                  href="#studio"
+                  href="#verify-external"
                   className="inline-flex items-center gap-2 rounded-lg bg-forge-amber px-5 py-3 text-sm font-semibold text-zinc-950 transition-colors hover:bg-amber-400"
                 >
-                  Launch Live Studio
+                  Run Live Verification Gate
                   <ArrowRight className="h-4 w-4" />
                 </a>
 
                 <a
-                  href="#architecture"
+                  href="https://github.com/shivangCS4/WORKSHOP"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 rounded-lg border border-forge-border bg-forge-surface px-5 py-3 text-sm font-semibold text-forge-ink transition-colors hover:border-forge-muted hover:bg-forge-panel"
                 >
-                  <Layers className="h-4 w-4 text-forge-muted" />
-                  Explore Architecture
+                  <Code2 className="h-4 w-4 text-forge-amber" />
+                  Inspect Open Harness Code
+                  <ExternalLink className="h-3.5 w-3.5 text-forge-muted" />
+                </a>
+              </div>
+
+              {/* Direct Core Harness Links */}
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-xs text-forge-muted">
+                <span>Core engine:</span>
+                <a
+                  href="https://github.com/shivangCS4/WORKSHOP/blob/main/core/verification_guard.py"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-forge-ink transition-colors hover:text-forge-amber hover:underline"
+                >
+                  core/verification_guard.py
+                </a>
+                <a
+                  href="https://github.com/shivangCS4/WORKSHOP/blob/main/core/repo_ingestor.py"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-forge-ink transition-colors hover:text-forge-amber hover:underline"
+                >
+                  core/repo_ingestor.py
                 </a>
               </div>
             </div>
@@ -158,12 +182,12 @@ export function ForgeWorkbench() {
         </div>
       </section>
 
+      <LiveVerificationPanel />
+
       <TaskMutationStudio
         liveConnected={liveConnected}
         onRefreshTelemetry={refreshAll}
       />
-
-      <LiveVerificationPanel />
 
       <SuperpowersPipelinePanel superpowers={skills.superpowers_v7} />
 

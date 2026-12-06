@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Activity, Bot, Brain, Shield, Terminal, UserCheck } from "lucide-react";
+import { Activity, Bot, Brain, ExternalLink, Terminal, UserCheck } from "lucide-react";
+import { ACTIVE_FOUNDERS_TEAM } from "@/lib/founders";
 import type { TelemetryPayload } from "@/lib/types";
 
 interface TelemetryAndCoFoundersProps {
@@ -247,7 +248,7 @@ export function TelemetryAndCoFounders({
         </div>
       </section>
 
-      {/* Co-Founders Section */}
+      {/* Founders & Core Team Section */}
       <section
         id="team"
         className="border-t border-forge-border bg-forge-surface/40 py-16 sm:py-20"
@@ -255,43 +256,87 @@ export function TelemetryAndCoFounders({
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div>
             <h2 className="text-2xl font-bold tracking-tight text-forge-ink sm:text-3xl">
-              Human &amp; Autonomous Co-Founders
+              Founders &amp; Core Team
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-forge-muted sm:text-base">
-              Built with strict role separation between task proposal, deterministic sandbox
-              evaluation, and self-improving guardrail synthesis.
+              Engineering leadership alongside the three strictly isolated harness roles behind
+              FORGEBENCH’s deterministic benchmark verification.
             </p>
           </div>
 
-          {/* Asymmetric 2-part layout: Featured Founder Profile + 3 Autonomous Agent Roles */}
+          {/* Asymmetric 2-part layout: Human Founder(s) + 3 Deterministic Harness Roles */}
           <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="flex flex-col justify-between rounded-xl border border-amber-500/40 bg-forge-surface p-6 lg:col-span-5">
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-2 rounded-md bg-amber-500/15 px-2.5 py-1 font-mono text-xs font-semibold text-amber-300">
-                    <UserCheck className="h-3.5 w-3.5" />
-                    Human Founder
-                  </span>
-                  <span className="font-mono text-xs text-forge-muted">Lead Architect</span>
+            <div className="space-y-4 lg:col-span-5">
+              {ACTIVE_FOUNDERS_TEAM.map((member) => (
+                <div
+                  key={member.id}
+                  className="flex flex-col justify-between rounded-xl border border-amber-500/40 bg-forge-surface p-6"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 rounded-md bg-amber-500/15 px-2.5 py-1 font-mono text-xs font-semibold text-amber-300">
+                        <UserCheck className="h-3.5 w-3.5" />
+                        {member.badge}
+                      </span>
+                      <span className="font-mono text-xs text-forge-muted">
+                        FORGEBENCH Core
+                      </span>
+                    </div>
+                    <h3 className="mt-4 text-2xl font-bold text-forge-ink">
+                      {member.name}
+                    </h3>
+                    <p className="mt-1 text-sm font-medium text-forge-amber">
+                      {member.role}
+                    </p>
+                    <p className="mt-4 text-sm leading-relaxed text-forge-muted">
+                      {member.bio}
+                    </p>
+                    <div className="mt-5 flex flex-wrap gap-2.5">
+                      {member.githubUrl && (
+                        <a
+                          href={member.githubUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-forge-border bg-forge-bg px-3 py-1.5 font-mono text-xs text-forge-ink transition-colors hover:border-forge-amber hover:text-amber-300"
+                        >
+                          GitHub
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                      {member.linkedinUrl && (
+                        <a
+                          href={member.linkedinUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-forge-border bg-forge-bg px-3 py-1.5 font-mono text-xs text-forge-ink transition-colors hover:border-forge-amber hover:text-amber-300"
+                        >
+                          LinkedIn
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                      {member.profileUrl && !member.profileUrl.includes("[CO_FOUNDER_") && (
+                        <a
+                          href={member.profileUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-forge-border bg-forge-bg px-3 py-1.5 font-mono text-xs text-forge-ink transition-colors hover:border-forge-amber hover:text-amber-300"
+                        >
+                          Profile
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                  <div className="mt-6 flex flex-wrap gap-2 border-t border-forge-border pt-4 font-mono text-xs text-forge-muted">
+                    {member.highlights.map((item, idx) => (
+                      <React.Fragment key={item}>
+                        {idx > 0 && <span>·</span>}
+                        <span>{item}</span>
+                      </React.Fragment>
+                    ))}
+                  </div>
                 </div>
-                <h3 className="mt-4 text-2xl font-bold text-forge-ink">Shivang</h3>
-                <p className="mt-1 text-sm font-medium text-forge-amber">
-                  Founder &amp; Systems Architect — CS Major, Harness Engineering &amp; RL
-                  Orchestration
-                </p>
-                <p className="mt-4 text-sm leading-relaxed text-forge-muted">
-                  Architected FORGEBENCH’s strict 3-role boundary, Karpathy AST Wiki compiler,
-                  Qdrant cosine deduplication gate, and zero-rollback git worktree harness so
-                  autonomous benchmark generation remains deterministic and auditable.
-                </p>
-              </div>
-              <div className="mt-6 flex flex-wrap gap-2 border-t border-forge-border pt-4 font-mono text-xs text-forge-muted">
-                <span>MDP Control</span>
-                <span>·</span>
-                <span>AST Verification</span>
-                <span>·</span>
-                <span>FastAPI + Next.js</span>
-              </div>
+              ))}
             </div>
 
             <div className="space-y-4 lg:col-span-7">

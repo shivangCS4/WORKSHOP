@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  ExternalLink,
   FolderCheck,
   GitPullRequest,
   Play,
@@ -153,7 +154,16 @@ export function LiveVerificationPanel() {
               Execute M2 Dual Verification against{" "}
               <code className="font-mono text-forge-ink">POST /api/v1/verify-external</code>: prove
               the bug fails on base, confirm the patch fixes it, and enforce AST mutation kill
-              strength inside an isolated sandbox.
+              strength inside an isolated sandbox.{" "}
+              <a
+                href="https://github.com/shivangCS4/WORKSHOP/blob/main/core/verification_guard.py"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-mono text-xs text-forge-amber hover:underline"
+              >
+                Inspect verification_guard.py
+                <ExternalLink className="h-3 w-3" />
+              </a>
             </p>
           </div>
 
